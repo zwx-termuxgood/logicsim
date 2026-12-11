@@ -29,4 +29,3 @@ public:
 }
 std::unique_ptr<Definition> createSubDefinition() { return std::make_unique<SubDefinition>(); }
 } // namespace Components
-

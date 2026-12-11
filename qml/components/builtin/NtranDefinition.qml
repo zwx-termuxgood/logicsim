@@ -125,4 +125,3 @@ ComponentDefinition {
         return false
     }
 }
-

@@ -13,7 +13,6 @@
 
 
 #include "logic/ComponentLogic.h"
-#include "logic/memory/Stateful.h"
 // 引入元件逻辑层：outputBitWidth / inputBitWidth / outputPorts / inputPorts 等按类型计算端口几何与位宽的纯函数
 // refreshErrors 要判断"源端口位宽 vs 目标端口位宽"，位宽不是存在 map 里的固定字段，而是由元件类型与配置推算出来的，
 // 必须走这一层
@@ -106,10 +105,7 @@ QVariantList Circuit::subcircuits() const {
     // 先把所有子电路的摘要攒起来再一次性 return，避免边遍历边 return；QVariantList 每个元素是 QVariantMap
 
 
-    const QSet<QString> hiddenSubs = hiddenSubIds();
-    // 自定义模块的内部子电路不在子电路列表里显示
     for (auto it = m_subNames.begin(); it != m_subNames.end(); ++it) {
-        if (hiddenSubs.contains(it.key())) continue;
         // 遍历 m_subNames（QHash<QString,QString>：子电路 ID -> 显示名），it.key() 是 ID，it.value() 是名字
         // 子电路的"存在性"由 m_subNames 定义（m_subContexts 才是内容），按名字表遍历能保证列表里每个条目都有显示名；
         //  QHash 遍历顺序不确定，这是可接受的：UI 侧不需要稳定顺序，需要稳定顺序的地方见 editContexts 里先排序
@@ -225,9 +221,7 @@ QVariantList Circuit::editContexts() const {
     // 对 ID 列表做升序排序（字典序）
     // QHash 遍历顺序不确定，如果不同步排序，下拉框的条目会在每次重建时乱跳；排序后 "S1,S2,S10,S11" 虽不是自然数序，但至少稳定可预期
 
-    const QSet<QString> hiddenSubs = hiddenSubIds();
     for (auto& id : ids) {
-        if (hiddenSubs.contains(id) && id != m_currentCtxId) continue;
         // 按排序后的顺序遍历每个子电路 ID
 
 
@@ -355,7 +349,6 @@ void Circuit::setEngineType(const QString& t) {
 // ——
 
 void Circuit::evaluateAll() {
-    assignMemKeys();
     // 定义 evaluateAll：整个电路模型最核心的"求值"入口
     // 所有会改变逻辑的写操作（连线、改属性、粘贴、切换引擎、撤销……）最终都会落到这里
 
@@ -508,7 +501,6 @@ void Circuit::evaluate() {
 // ============================================================================
 
 void Circuit::rebuildEventEngine() {
-    assignMemKeys();
     // 定义 rebuildEventEngine：把 Circuit 的上下文树"拍平"成事件引擎能理解的节点-边图，并重建引擎
 
 
@@ -1151,7 +1143,6 @@ void Circuit::clear() {
     // 清空之前先压一次撤销快照
 
     m_root = Context();
-    Stateful::forgetAll();
     // 用一个默认构造的 Context 覆盖根上下文
 
     m_subContexts.clear();
@@ -1188,7 +1179,6 @@ void Circuit::clear() {
     // 标记下一次 apply 需要全量
 
     m_importedFiles.clear();
-    m_moduleInst.clear();
     // 清空"已导入文件"记录
 
     if (m_clockRunning) stopClock();
@@ -1330,8 +1320,6 @@ void Circuit::refreshErrors() {
 // ——
 
 QVariantMap Circuit::toJson() const {
-    // 把存储器内容写回元件（Flash/ROM/非易失 RAM 随电路文件保存）
-    const_cast<Circuit*>(this)->syncMemToComps();
     // 定义 toJson：把整个电路（含子电路、时钟状态、引擎参数）导出为一个 QVariantMap
 
     QHash<QString, quint64> gateDelays;
@@ -1340,17 +1328,11 @@ QVariantMap Circuit::toJson() const {
     if (m_eventEngine) gateDelays = m_eventEngine->gateTypeDelays();
     // 从事件引擎读出延迟覆盖表
 
-    QVariantMap result = JsonCodec::encode(m_root, m_subContexts, m_subNames,
+    return JsonCodec::encode(m_root, m_subContexts, m_subNames,
                              m_subCounter, m_clockFrequency, m_clockTickCount,
                              m_engineType, globalGateDelay(), wireDelay(),
                              m_simulationSpeed, m_simulationSpeedExp, m_autoSpeed,
                              gateDelays);
-    // 已载入的自定义模块：记录哪些子电路是模块内部的，重新打开文件后仍保持隐藏
-    QVariantMap mods;
-    for (auto it = m_moduleInst.constBegin(); it != m_moduleInst.constEnd(); ++it)
-        if (m_subContexts.contains(it.value().value("rootSubId").toString())) mods[it.key()] = it.value();
-    if (!mods.isEmpty()) result["moduleInstances"] = mods;
-    return result;
     // 调用 JsonCodec::encode 把全部状态编码成 map
 
 }
@@ -1358,7 +1340,6 @@ QVariantMap Circuit::toJson() const {
 // ——
 
 bool Circuit::fromJson(const QVariantMap& data) {
-    Stateful::forgetAll();
     // 定义 fromJson：从 QVariantMap 恢复整个电路状态
 
     CircuitUndoData* d = und();
@@ -1401,12 +1382,6 @@ bool Circuit::fromJson(const QVariantMap& data) {
     // 标记下次 apply 全量
 
     m_importedFiles.clear();
-    m_moduleInst.clear();
-    {
-        const QVariantMap mods = data.value("moduleInstances").toMap();
-        for (auto it = mods.constBegin(); it != mods.constEnd(); ++it)
-            m_moduleInst[it.key()] = it.value().toMap();
-    }
     // 清空导入记录
 
     if (m_eventEngine) {
@@ -2939,4 +2914,3 @@ void Circuit::clearRecentFiles() {
 }
 // clearRecentFiles 结束
 // 本文件到此结束
-

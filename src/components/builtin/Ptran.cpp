@@ -24,4 +24,3 @@ public:
 }
 std::unique_ptr<Definition> createPtranDefinition() { return std::make_unique<PtranDefinition>(); }
 } // namespace Components
-

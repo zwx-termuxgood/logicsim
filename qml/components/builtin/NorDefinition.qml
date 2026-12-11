@@ -67,4 +67,3 @@ ComponentDefinition {
         return false
     }
 }
-

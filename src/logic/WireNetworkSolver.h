@@ -28,4 +28,3 @@ QVariantList connectionDots(const QVariantList& components,
 }
 
 #endif // WIRENETWORKSOLVER_H
-

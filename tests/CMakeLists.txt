@@ -27,16 +27,11 @@ logicsim_add_test(engine/test_iter_engine        LIBS logicsim_engine)
 logicsim_add_test(engine/test_event_engine       LIBS logicsim_engine)
 
 logicsim_add_test(logic/test_component_registry  LIBS logicsim_logic)
-logicsim_add_test(logic/test_memory              LIBS logicsim_logic)
 logicsim_add_test(engine/test_event_equivalence  LIBS logicsim_engine)
 
 logicsim_add_test(move/test_connector            LIBS logicsim_move)
-logicsim_add_test(audio/test_buzzer_synth        LIBS logicsim_synth)
 
 logicsim_add_test(model/test_circuit_component   LIBS logicsim_model)
 logicsim_add_test(model/test_circuit_undo        LIBS logicsim_model)
 logicsim_add_test(model/test_circuit_document    LIBS logicsim_model)
 logicsim_add_test(model/test_circuit_wire      LIBS logicsim_model)
-
-
-

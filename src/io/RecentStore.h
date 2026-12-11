@@ -40,4 +40,3 @@ void save(const QVariantList& list);
 
 #endif // RECENTSTORE_H
 // 结束头文件保护
-

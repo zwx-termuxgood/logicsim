@@ -234,4 +234,3 @@ QStringList EventEngine::getInputs(const QString& compId) const {
     // 返回
     return out;
 }
-

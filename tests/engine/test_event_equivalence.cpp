@@ -234,4 +234,3 @@ void TestEventEquivalence::multiDriverThroughput()
 
 QTEST_GUILESS_MAIN(TestEventEquivalence)
 #include "test_event_equivalence.moc"
-

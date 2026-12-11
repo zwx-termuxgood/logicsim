@@ -7,4 +7,3 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestcircuitContext)
 #include "test_circuit_context.moc"
-

@@ -57,4 +57,3 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestclipboardCodec)
 #include "test_clipboard_codec.moc"
-

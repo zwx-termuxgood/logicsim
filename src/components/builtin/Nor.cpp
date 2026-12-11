@@ -19,4 +19,3 @@ public:
 }
 std::unique_ptr<Definition> createNorDefinition() { return std::make_unique<NorDefinition>(); }
 } // namespace Components
-

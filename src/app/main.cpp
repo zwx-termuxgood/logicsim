@@ -15,8 +15,6 @@
 #endif
 
 #include "model/Circuit.h"
-#include "audio/BuzzerAudio.h"
-#include "VideoImageProvider.h"
 // 引入 Circuit 类完整定义：qmlRegisterType 注册它到 QML 需要完整类型
 
 int main(int argc, char *argv[])
@@ -49,12 +47,9 @@ int main(int argc, char *argv[])
     // 设置 Qt Quick Controls 样式为 Basic：外观完全由 QML 自绘主题控制
 
     qmlRegisterType<Circuit>("LogicSim", 1, 0, "Circuit");
-    // 蜂鸣器声音输出：由 Main.qml 在仿真值变化后喂入元件快照
-    qmlRegisterType<BuzzerAudio>("LogicSim", 1, 0, "BuzzerAudio");
     // 把 C++ 的 Circuit 类型注册到 QML 模块 LogicSim 1.0，名为 Circuit
 
     QQmlApplicationEngine engine;
-    engine.addImageProvider("logicsimvideo", new VideoImageProvider);
     // 创建 QML 应用引擎
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, []() { QCoreApplication::exit(-1); },
@@ -67,4 +62,3 @@ int main(int argc, char *argv[])
     return app.exec();
     // 进入事件循环，返回应用退出码
 }
-

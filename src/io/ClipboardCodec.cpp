@@ -352,4 +352,3 @@ PasteResult paste(CircuitContext& ctx,
 
 } // namespace ClipboardCodec
 // 关闭 ClipboardCodec 命名空间
-

@@ -252,4 +252,3 @@ QVariantList connectionDots(const QVariantList& components, const QVariantList& 
 }
 
 } // namespace WireNetworkSolver
-

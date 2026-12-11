@@ -56,4 +56,3 @@ function roundRect(ctx, x, y, w, h, r) {
     // 闭合路径
     ctx.closePath()
 }
-

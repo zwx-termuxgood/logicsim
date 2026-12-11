@@ -7,4 +7,3 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestidAllocator)
 #include "test_id_allocator.moc"
-

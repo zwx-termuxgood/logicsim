@@ -19,4 +19,3 @@ public:
 }
 std::unique_ptr<Definition> createNandDefinition() { return std::make_unique<NandDefinition>(); }
 } // namespace Components
-

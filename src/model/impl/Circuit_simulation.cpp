@@ -12,7 +12,6 @@
 #include "model/Circuit.h"
 // 事件引擎完整定义：本文件大量调用 run/step/reset/triggerForceOutput 等接口，仅前置声明不够
 #include "engine/event/EventEngine.h"
-#include "logic/memory/Stateful.h"
 
 // 定时器每帧推进时允许处理的事件数上限（内部链接常量）：防止一帧处理过多事件把 UI 线程卡住
 // ★ 修复：从 200000 降到 30000。
@@ -469,8 +468,7 @@ void Circuit::resetSimulation() {
     if (!m_eventEngine) return;
     // 先停时钟，避免重置过程中定时器还在翻转
     if (m_clockRunning) stopClock();
-    // 清事件队列、仿真时间与节点缓存；易失 RAM 清零、时钟状态与视频画面复位
-    Stateful::resetState(true);
+    // 清事件队列、仿真时间与节点缓存
     m_eventEngine->reset();
     // ★ 修复：reset 后队列里是初始 Recalc 事件，必须先跑完再 apply
     // 读线延迟（下面用来估算收敛深度）
@@ -557,4 +555,3 @@ void Circuit::onSimTimerTick() {
     emit changed();
     // 结束当前代码块
 }
-

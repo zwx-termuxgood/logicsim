@@ -19,4 +19,3 @@ public:
 }
 std::unique_ptr<Definition> createLedDefinition() { return std::make_unique<LedDefinition>(); }
 } // namespace Components
-

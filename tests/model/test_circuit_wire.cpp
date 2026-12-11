@@ -244,4 +244,3 @@ private slots:
 
 QTEST_GUILESS_MAIN(TestCircuitWire)
 #include "test_circuit_wire.moc"
-

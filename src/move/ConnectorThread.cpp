@@ -88,4 +88,3 @@ void ConnectorThread::run() {
         req.gesture()->notifyResult(req, result);
     }
 }
-

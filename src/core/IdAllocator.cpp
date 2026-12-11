@@ -18,4 +18,3 @@ QString nextWireId(CircuitContext& ctx) {
 
 } // namespace IdAllocator
 // 关闭 IdAllocator 命名空间
-

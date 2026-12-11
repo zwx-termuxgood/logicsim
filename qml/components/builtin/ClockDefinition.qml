@@ -41,4 +41,3 @@ ComponentDefinition {
         return true
     }
 }
-

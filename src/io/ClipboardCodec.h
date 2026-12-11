@@ -72,4 +72,3 @@ PasteResult paste(CircuitContext& ctx,
 
 #endif // CLIPBOARDCODEC_H
 // 结束头文件保护
-

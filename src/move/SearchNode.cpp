@@ -148,4 +148,3 @@ SearchNode* SearchNode::next(const QString& moveDir, bool crossing) {
     // 构造并返回新节点，父指针指向当前节点
     return new SearchNode(newLoc, moveDir, m_conn, m_dest, newDist, exWire, this);
 }
-

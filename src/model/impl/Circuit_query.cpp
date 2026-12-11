@@ -331,4 +331,3 @@ QVariantMap Circuit::statistics() const {
     // 返回统计结果
     return result;
 }
-

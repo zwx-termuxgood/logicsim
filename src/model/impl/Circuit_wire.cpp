@@ -600,4 +600,3 @@ QString Circuit::getWireType(const QString& id) const {
     // 字段缺失时回退 "bezier"
     return wt.isEmpty() ? "bezier" : wt;
 }
-

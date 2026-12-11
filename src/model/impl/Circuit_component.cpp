@@ -1,5 +1,4 @@
 // 引入 Circuit 类声明：本文件要定义它的成员函数，必须看到完整类定义（成员、私有函数、Context 别名等）
-#include "logic/memory/Stateful.h"
 #include "model/Circuit.h"
 // 引入 ID 分配器：addComponent 里给新元件分配唯一 id、addOrthoWire 等给连线分配 id 都要用它
 #include "core/IdAllocator.h"
@@ -699,16 +698,11 @@ void Circuit::setComponentProp(const QString& id, const QString& key, const QVar
     // 取出元件 map
     QVariantMap c = ctx.components[idx].toMap();
     // 结构属性按 int 比较：值相同则无需改动
-    if (key == "bitWidth" || key == "inputCount" || key == "rotation" || key == "volWidth") {
+    if (key == "bitWidth" || key == "inputCount" || key == "rotation") {
         if (c.value(key).toInt() == value.toInt()) return;
         // 普通属性按 QVariant 直接比较
     } else {
         if (c.value(key) == value) return;
-    }
-    // 存储器/视频的 memKey 需要在 normalize 前就位
-    if (Stateful::handles(c.value("type").toString()) && c.value("memKey").toString().isEmpty()) {
-        assignMemKeys();
-        c = ctx.components[idx].toMap();
     }
     // 压撤销快照，合并键 "prop:id:key"，同一属性连续修改 500ms 内合并
     pushUndo("prop:" + id + ":" + key);
@@ -762,14 +756,6 @@ void Circuit::setComponentProp(const QString& id, const QString& key, const QVar
         // 写回输入数
         c[key] = v;
         // 端口数变化属于结构变化
-        structural = true;
-        // 无源蜂鸣器音量引脚位宽：钳位 1..32，端口宽度变化属于结构变化
-    } else if (Stateful::handles(c.value("type").toString()) && Stateful::isStructuralKey(key)) {
-        c[key] = value;
-        Stateful::normalize(c);
-        structural = true;
-    } else if (key == "volWidth") {
-        c[key] = qBound(1, value.toInt(), 32);
         structural = true;
         // 旋转修改分支
     } else if (key == "rotation") {
@@ -963,4 +949,3 @@ void Circuit::setTextContent(const QString& id, const QString& content) {
     // 通知数据变化
     emit changed();
 }
-

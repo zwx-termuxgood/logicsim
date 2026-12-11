@@ -44,4 +44,3 @@ QVector<QString> computeCombinationalOutputs(const QString& type, const QVector<
     return Components::definition(type).compute(inputs, bitWidth, splits);
 }
 } // namespace ComponentLogic
-

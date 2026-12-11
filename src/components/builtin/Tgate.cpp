@@ -24,4 +24,3 @@ public:
 }
 std::unique_ptr<Definition> createTgateDefinition() { return std::make_unique<TgateDefinition>(); }
 } // namespace Components
-

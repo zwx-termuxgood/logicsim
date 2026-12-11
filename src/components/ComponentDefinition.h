@@ -67,4 +67,3 @@ public:
     void defaults(QVariantMap& c, const QString&) const override;
 };
 } // namespace Components
-

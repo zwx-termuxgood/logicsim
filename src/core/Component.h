@@ -121,4 +121,3 @@ inline QString qualifiedId(const QString& prefix, const QString& localId) {
 
 #endif // COMPONENT_H
 // 结束头文件保护
-

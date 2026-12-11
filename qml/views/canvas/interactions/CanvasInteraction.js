@@ -924,4 +924,3 @@ function onDoubleClicked(main, cv, mouse) {
         }
     }
 }
-

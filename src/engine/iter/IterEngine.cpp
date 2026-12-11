@@ -1,4 +1,3 @@
-#include "logic/memory/Stateful.h"
 #include "IterEngine.h"
 // 引入本文件要实现的 IterEngine 类完整声明：定义其成员函数前必须看到类定义
 #include "logic/ComponentLogic.h"
@@ -152,19 +151,6 @@ bool IterEngine::evalOne(QVariantMap& c,
 
     // 准备新输出端口值列表
     QVariantList newOutList;
-    // 有状态元件（RAM/ROM/Flash/Video）：转交 Stateful；未连线的输入按悬空(Z)处理
-    if (Stateful::handles(t)) {
-        QVector<QString> ins;
-        for (int p = 0; p < newInList.size(); ++p) {
-            const QString v = newInList[p].toString();
-            const bool connected = inputMap.constFind(idPrefix + QString::number(p)) != inputMap.constEnd();
-            ins.append(connected ? v : QString(v.size(), 'Z'));
-        }
-        const QString key = c.value("memKey").toString().isEmpty() ? id : c.value("memKey").toString();
-        const QVector<QString> outs = Stateful::propagate(key, c, ins);
-        if (outs.isEmpty()) newOutList = c.value("outputPorts").toList();
-        else for (const auto& s : outs) newOutList.append(s);
-    } else
     // 数据源类型：取 outputOverride（含 Z/E 时用）或 inputBits
     if (role == Role::Input || role == Role::Constant) {
         // 取输出覆盖值
@@ -559,4 +545,3 @@ bool IterEngine::evaluateStandalone(
     // 直接对该上下文递归求值
     return evalRecursive(ctx, subContexts, 0);
 }
-

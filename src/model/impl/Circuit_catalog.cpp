@@ -35,4 +35,3 @@ int Circuit::inputPortBitWidth(const QVariantMap& comp, int portIdx) {
     return ComponentLogic::inputBitWidth(comp, portIdx);
     // 转调 ComponentLogic::inputBitWidth
 }
-

@@ -468,4 +468,3 @@ void EventEngine::initDriverValues() {
         scheduleRecalc(i, m_time);
     }
 }
-

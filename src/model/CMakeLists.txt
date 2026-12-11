@@ -8,9 +8,6 @@ add_library(logicsim_model STATIC
     impl/Circuit_selection.cpp
     impl/Circuit_query.cpp
     impl/Circuit_catalog.cpp
-    impl/Circuit_sound.cpp
-    impl/Circuit_module.cpp
-    impl/Circuit_memory.cpp
 )
 target_link_libraries(logicsim_model PUBLIC
     logicsim_core
@@ -20,4 +17,3 @@ target_link_libraries(logicsim_model PUBLIC
     logicsim_engine
     Qt6::Core
 )
-
