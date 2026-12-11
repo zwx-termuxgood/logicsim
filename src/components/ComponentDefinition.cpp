@@ -127,3 +127,4 @@ const Definition& definition(const QString& id) {
 }
 QStringList typeIds() { return registry().byId.keys(); }
 } // namespace Components
+

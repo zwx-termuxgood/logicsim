@@ -59,3 +59,4 @@ void save(const QVariantList& list) {
 
 } // namespace RecentStore
 // 关闭 RecentStore 命名空间
+

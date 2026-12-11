@@ -18,6 +18,8 @@ QtObject {
     property bool displayBase: false
     // 旋转与名称控制通用界面；labelYOffset 是类型内部标签的世界坐标纵向偏移。
     property bool rotatable: true
+    // 是否在属性面板显示通用的“位宽”行；位宽固定的元件（蜂鸣器等）设为 false
+    property bool bitWidthEditable: true
     property bool showName: true
     property real labelYOffset: 0
     property string portDescription: ""
@@ -41,3 +43,4 @@ QtObject {
     // 整体接口名回调无返回值；ins/outs 为模型端口相对偏移，需自行换算到屏幕坐标。
     function paintPortNames(ctx, comp, ins, outs, viewScale, viewX, viewY) {}
 }
+

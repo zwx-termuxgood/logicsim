@@ -26,3 +26,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestValueCodec)
 #include "test_value_codec.moc"
+

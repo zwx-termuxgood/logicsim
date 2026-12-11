@@ -448,6 +448,7 @@ Flickable {
 
             Row {
                 // 位宽编辑行
+                visible: !propertyPanel.definition || propertyPanel.definition.bitWidthEditable
                 spacing: 4
                 // 标签与控件间距
                 Text {
@@ -1042,3 +1043,4 @@ Flickable {
         // 底部留白
     }
 }
+

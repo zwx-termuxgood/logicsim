@@ -24,3 +24,4 @@ public:
 }
 std::unique_ptr<Definition> createNtranDefinition() { return std::make_unique<NtranDefinition>(); }
 } // namespace Components
+

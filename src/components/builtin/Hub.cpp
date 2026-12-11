@@ -41,3 +41,4 @@ public:
 }
 std::unique_ptr<Definition> createHubDefinition() { return std::make_unique<HubDefinition>(); }
 } // namespace Components
+

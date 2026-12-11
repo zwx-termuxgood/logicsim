@@ -98,6 +98,8 @@ ApplicationWindow {
     property int placingInputCount: 2
     // 放置元件的输入端口数
     property string placingSubId: ""
+    property string placingModuleId: ""
+    // 正在放置的自定义模块 id（仅用于高亮），放置完成/取消时无需清理也不影响行为
     // 正在放置的子电路 id（放置 sub 实例时使用）
 
     property string wiringFromComp: ""
@@ -173,6 +175,7 @@ ApplicationWindow {
     // 窗口高度只读别名
 
     property alias subNameDialogRef: subNameDialog
+    property alias moduleNameDialogRef: moduleNameDialog
     // 新建子电路对话框引用
     property alias closeConfirmRef: closeConfirm
     // 关闭确认对话框引用
@@ -216,6 +219,8 @@ ApplicationWindow {
             // 防抖刷新错误
             if (!root.forceQuit) root.dirty = true
             // 非强制退出时标记为已修改
+            soundSync.restart()
+            // 蜂鸣器：合并短时间内的多次变化后再同步声音
         }
         onGeometryChanged: {
             // 几何变化（移动元件/改线）
@@ -262,6 +267,8 @@ ApplicationWindow {
             // 清空缩短候选
             root.rebuildCachesFull()
             // 全量重建缓存
+            soundSync.restart()
+            // 上下文切换后蜂鸣器集合不同，重新同步声音
         }
         onSubcircuitsChanged: { root.subList = circuit.subcircuits }
         // 子电路列表变化时同步缓存
@@ -274,10 +281,12 @@ ApplicationWindow {
         onClockChanged: { canvasView.requestPaint() }
         // 时钟状态变化时重绘
         onSimulationTick: { canvasView.requestPaint() }
+        onMemoryChanged: { canvasView.requestPaint() }
         // 仿真推进时重绘
-        onSimulationChanged: { canvasView.requestPaint() }
+        onSimulationChanged: { canvasView.requestPaint(); soundSync.restart() }
+        onSubBuzzerEnabledChanged: soundSync.restart()
         // 仿真启停时重绘
-        onEngineChanged: { canvasView.requestPaint() }
+        onEngineChanged: { canvasView.requestPaint(); soundSync.restart() }
         // 引擎切换时重绘
         onEngineSettingsChanged: { canvasView.requestPaint() }
         // 引擎设置变化时重绘
@@ -285,6 +294,23 @@ ApplicationWindow {
         // 连线模式变化时重绘
         onUndoRedoChanged: { }
         // 撤销/重做栈变化（当前无额外处理）
+    }
+
+    // 蜂鸣器声音：每个蜂鸣器元件对应一路输出，行为见 BuzzerSynth（参考 Logisim Buzzer）。
+    BuzzerAudio {
+        id: buzzerAudio
+    }
+    Timer {
+        // 声音同步防抖：电路值连续变化时只在停顿 40ms 后同步一次
+        id: soundSync
+        interval: 40
+        onTriggered: {
+            // 事件引擎下仿真暂停时静音；迭代引擎始终按当前值发声
+            if (circuit.engineType === "event" && !circuit.simulationRunning)
+                buzzerAudio.stopAll()
+            else
+                buzzerAudio.update(circuit.soundSources(circuit.subBuzzerEnabled))
+        }
     }
 
     readonly property bool clockRunning: circuit.clockRunning
@@ -1035,6 +1061,9 @@ ApplicationWindow {
     }
 
     SubNameDialog { id: subNameDialog; main: root }
+    ModuleNameDialog { id: moduleNameDialog; main: root }
+    property alias memEditorRef: memEditor
+    MemEditor { id: memEditor; main: root }
     // 新建子电路对话框实例
     CloseConfirmDialog { id: closeConfirm; main: root }
     // 关闭确认对话框实例
@@ -1153,3 +1182,4 @@ ApplicationWindow {
         }
     }
 }
+

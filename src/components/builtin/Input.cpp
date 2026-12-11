@@ -16,3 +16,4 @@ public:
 }
 std::unique_ptr<Definition> createInputDefinition() { return std::make_unique<InputDefinition>(); }
 } // namespace Components
+

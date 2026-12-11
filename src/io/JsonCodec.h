@@ -108,3 +108,4 @@ DecodedData decode(const QVariantMap& data);
 
 #endif // JSONCODEC_H
 // 结束头文件保护
+

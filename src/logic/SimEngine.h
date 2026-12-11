@@ -36,3 +36,4 @@ inline QString engineKindToString(EngineKind k) {
 
 #endif // SIMENGINE_H
 // 结束头文件保护
+

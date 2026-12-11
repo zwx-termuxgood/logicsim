@@ -107,3 +107,4 @@ smoke measurements and repeat before making performance claims.
 | topology_virtual_and_dots | 39.109 / 63.936 | 10.180 / 11.064 | 3.84x |
 
 Raw JSONL is in scratch `perf-base.jsonl` and `perf-opt.jsonl` (not versioned).
+

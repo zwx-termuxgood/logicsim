@@ -427,6 +427,7 @@ Item {
         renderStrategy: Canvas.FramebufferObject
         // 使用 FBO 渲染，重绘性能更好
         onPaint: canvasView.paintCanvas(getContext("2d"), width, height)
+        onImageLoaded: canvasView.requestPaint()
         // 绘制回调：把 2D 上下文交给 paintCanvas
     }
 
@@ -538,3 +539,4 @@ Item {
     // 定义"取画布高"函数
     function canvasHeight() { return canvasArea.height }
 }
+

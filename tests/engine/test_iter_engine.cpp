@@ -7,3 +7,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestiterEngine)
 #include "test_iter_engine.moc"
+

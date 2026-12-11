@@ -214,3 +214,4 @@ MoveResult* MoveGesture::forceRequest(int dx, int dy) {
     // 返回缓存结果（此时必定存在）
     return m_cachedResults.value(req.hash(), nullptr);
 }
+

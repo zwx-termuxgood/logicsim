@@ -26,3 +26,4 @@ public:
 }
 std::unique_ptr<Definition> createNotDefinition() { return std::make_unique<NotDefinition>(); }
 } // namespace Components
+

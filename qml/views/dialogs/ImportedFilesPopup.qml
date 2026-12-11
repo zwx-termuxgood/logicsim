@@ -197,3 +197,4 @@ Popup {
         items = main ? main.circuitRef.importedFiles() : []
     }
 }
+

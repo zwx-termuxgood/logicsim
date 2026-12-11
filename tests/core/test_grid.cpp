@@ -57,3 +57,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestGrid)
 #include "test_grid.moc"
+

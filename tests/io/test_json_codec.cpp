@@ -74,3 +74,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestjsonCodec)
 #include "test_json_codec.moc"
+

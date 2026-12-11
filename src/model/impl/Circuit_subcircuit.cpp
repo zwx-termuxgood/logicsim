@@ -445,3 +445,4 @@ void Circuit::syncSubStateFromParent(const QString& subId) {
         idx++;
     }
 }
+

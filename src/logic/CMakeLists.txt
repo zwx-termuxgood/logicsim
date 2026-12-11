@@ -19,6 +19,9 @@ add_library(logicsim_logic STATIC
     ${component_builtins}
     WireNetworkSolver.h   WireNetworkSolver.cpp
     SimEngine.h
+    memory/MemContents.h  memory/MemContents.cpp
+    memory/Stateful.h     memory/Stateful.cpp
 )
 target_include_directories(logicsim_logic PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(logicsim_logic PUBLIC logicsim_core)
+target_link_libraries(logicsim_logic PUBLIC logicsim_core Qt6::Gui)
+

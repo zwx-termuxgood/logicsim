@@ -20,3 +20,4 @@ int CircuitContext::indexOfWire(const QString& id) const {
     // 遍历完仍未命中，返回 -1 表示不存在
     return -1;
 }
+

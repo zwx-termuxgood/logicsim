@@ -68,7 +68,11 @@ void AvoidanceMap::markComponent(const QVariantMap& comp, int dx, int dy) {
     // 默认包围盒宽高
     double w = 80, h = 60;
     // 输入/输出/常量/LED：宽度随位宽增长，高度固定
-    if (type == "input" || type == "output" || type == "const" || type == "led") {
+    if (comp.contains("boxW") && comp.contains("boxH")) {
+        // 存储器/视频：外框尺寸由元件自带
+        w = comp.value("boxW").toDouble();
+        h = comp.value("boxH").toDouble();
+    } else if (type == "input" || type == "output" || type == "const" || type == "led") {
         // 取位宽，下限钳到 1
         int bw = comp.value("bitWidth").toInt();
         if (bw < 1) bw = 1;
@@ -270,3 +274,4 @@ void AvoidanceMap::unmarkWire(const QVariantMap& wire, const QVariantMap& delete
         }
     }
 }
+

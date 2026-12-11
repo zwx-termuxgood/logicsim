@@ -66,3 +66,4 @@ QtObject {
         return true
     }
 }
+

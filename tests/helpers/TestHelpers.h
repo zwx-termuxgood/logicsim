@@ -37,3 +37,4 @@ inline QVariantMap makeOrthoWire(const QString& id, const QVariantList& path,
 }
 inline void addComp(CircuitContext& ctx, const QVariantMap& c) { ctx.components.append(c); }
 inline void addWire(CircuitContext& ctx, const QVariantMap& w) { ctx.wires.append(w); }
+

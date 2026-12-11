@@ -507,3 +507,4 @@ function drawComponent(ctx, comp, compSize, viewScale, viewX, viewY,
     // 恢复上下文
     ctx.restore()
 }
+

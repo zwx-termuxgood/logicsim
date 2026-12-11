@@ -119,3 +119,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestWireNetworkSolver)
 #include "test_wire_network_solver.moc"
+

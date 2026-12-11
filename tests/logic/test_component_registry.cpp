@@ -89,3 +89,4 @@ private slots:
 };
 QTEST_APPLESS_MAIN(TestComponentRegistry)
 #include "test_component_registry.moc"
+
