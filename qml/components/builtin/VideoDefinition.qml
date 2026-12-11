@@ -58,14 +58,14 @@ ComponentDefinition {
     }
     function paintPortNames(ctx, comp, ins, outs, viewScale, viewX, viewY) {
         var names = ["RST", "CLK", "WE", "X", "Y", "DATA"]
-        ctx.font = Math.max(7, Math.round(9 * viewScale)) + "px sans-serif"
-        ctx.fillStyle = "#cccccc"; ctx.textAlign = "center"; ctx.textBaseline = "middle"
+        ctx.font = Math.max(9, Math.round(12 * viewScale)) + "px sans-serif"
+        ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"
         for (var a = 0; a < ins.length && a < names.length; ++a) {
             var pp = Geometry.worldToScreen(viewScale, viewX, viewY, comp.x + ins[a].x, comp.y + ins[a].y)
             var dx = ins[a].x, dy = ins[a].y
             var horizontal = Math.abs(dx) >= Math.abs(dy)
-            var ox = horizontal ? (dx < 0 ? 1 : -1) * 14 * viewScale : 0
-            var oy = horizontal ? 0 : (dy < 0 ? 1 : -1) * 8 * viewScale
+            var ox = horizontal ? (dx < 0 ? 1 : -1) * 16 * viewScale : 0
+            var oy = horizontal ? 0 : (dy < 0 ? 1 : -1) * 15 * viewScale
             ctx.fillText(names[a], pp.x + ox, pp.y + oy)
         }
     }

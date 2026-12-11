@@ -3,7 +3,7 @@
 
 namespace Components {
 namespace {
-// RGB 视频：端口顺序与位置取自参考 Video.java：RST(0,0) CLK(10,0) WE(20,0) X(40,0) Y(50,0) DATA(60,0)，
+// RGB 视频：端口顺序取自参考 Video.java：RST CLK WE X Y DATA（参考间距 10，这里放大到 40 以便连线和显示引脚名），
 // 参考的外框 Bounds.create(-30,-bh,bw,bh)；这里把外框取整到 20，端口放在外框底边，相对中心平移。
 class VideoDefinition final : public Definition {
 public:
@@ -22,7 +22,7 @@ public:
     QVariantList inputPorts(const QVariantMap& c) const override {
         const auto v = Stateful::videoCfg(c);
         int bw = 0, bh = 0; Stateful::videoBox(v, &bw, &bh);
-        const int xs[6] = {0, 10, 20, 40, 50, 60};
+        const int xs[6] = {0, 40, 80, 120, 160, 200};
         QVariantList r;
         for (int i = 0; i < 6; ++i)
             r += singlePort(*this, c, false, xs[i] + 30 - bw / 2, bh / 2, i);

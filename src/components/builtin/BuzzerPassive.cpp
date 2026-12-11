@@ -26,8 +26,9 @@ public:
     }
     QVariantList inputPorts(const QVariantMap& c) const override {
         QVariantList ports;
-        const double xs[4] = {-20, -20, -20, 0};
-        const double ys[4] = {-10, 0, 10, 20};
+        // 引脚间距 24（与项目其它元件一致），避免圆点重叠；底座 60×72
+        const double xs[4] = {-30, -30, -30, 0};
+        const double ys[4] = {-24, 0, 24, 36};
         for (int i = 0; i < 4; ++i)
             ports += singlePort(*this, c, false, xs[i], ys[i], i);
         return ports;

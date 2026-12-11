@@ -20,6 +20,8 @@ struct Collector {
         QVariantList all = wires;
         const QVariantList vw = WireNetworkSolver::generateVirtualWires(comps, wires);
         for (const auto& w : vw) all.append(w);
+        QHash<QString, QVariantMap> byId;
+        for (const auto& cv : comps) { const QVariantMap m = cv.toMap(); byId.insert(m.value("id").toString(), m); }
         QSet<QString> conn;
         for (const auto& wv : all) {
             const QVariantMap w = wv.toMap();
@@ -38,6 +40,22 @@ struct Collector {
                         vals.clear();
                         for (const QString& v : in) vals.append(v);
                     }
+                }
+                if (!eng) {
+                    // 迭代引擎没有按引脚保存输入值：沿连线读取驱动元件的输出值
+                    QVariantList derived;
+                    const int nIn = type == "buzzer" ? 1 : 4;
+                    for (int i = 0; i < nIn; ++i) derived.append(QString());
+                    for (const auto& wv : all) {
+                        const QVariantMap w = wv.toMap();
+                        if (w.value("toComp").toString() != id) continue;
+                        const int tp = w.value("toPort").toInt();
+                        if (tp < 0 || tp >= nIn) continue;
+                        const QVariantList outs = byId.value(w.value("fromComp").toString()).value("outputPorts").toList();
+                        const int fp = w.value("fromPort").toInt();
+                        if (fp >= 0 && fp < outs.size()) derived[tp] = outs[fp].toString();
+                    }
+                    vals = derived;
                 }
                 QVariantList connected;
                 for (int i = 0; i < 4; ++i) connected.append(conn.contains(id + ':' + QString::number(i)));

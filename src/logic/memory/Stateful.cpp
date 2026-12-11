@@ -141,17 +141,21 @@ MemCfg memCfg(const QVariantMap& c) {
     return m;
 }
 
+// 引脚间距：参考 Logisim 的 10 单位在本项目里画出的圆点(半径 6)会互相重叠、连线极难，
+// 因此把参考的"纵向槽位"(每 10 单位一格)放大为 24 单位一格，与本项目其它元件的引脚间距一致。
+static constexpr double kPitch = 2.4;
+static int sy(int y10) { return int(y10 * kPitch + 0.5); }
+
 MemLayout memLayout(const MemCfg& g) {
     MemLayout L;
     L.nDout = g.lineEnables ? g.lines : 1;
+    L.w = 260;
+    const int oneBit = g.dataBits == 1 ? 10 : 0;
     if (g.isRom()) {
         L.nDin = 0;
         L.nInputs = 1;
         L.ctrlHeight = 60;
-        const int len = qMin(8, g.dataBits);
-        L.h = 60 + 20 * len;
-        L.w = 240;
-        L.h = (L.h + 19) / 20 * 20;
+        L.h = sy(60 + oneBit + L.nDout * 10 + 10);
         return L;
     }
     L.nDin = L.nDout;     // 仅支持分离数据总线
@@ -175,15 +179,12 @@ MemLayout memLayout(const MemCfg& g) {
     if (g.lineEnables) ctrl += 30 + L.nLE * 10;
     else { ctrl += 20; if (g.sync()) ctrl += 10; ctrl += L.nBE * 10; }
     L.ctrlHeight = ctrl;
-    const int data = qMin(g.dataBits * 20, 160);
-    const int len = qMax(data, (L.nLE + 1) * 10);
-    L.w = 240;
-    L.h = (ctrl + len + 19) / 20 * 20;
+    L.h = sy(ctrl + oneBit + L.nDin * 10 + 10);
     return L;
 }
 
 QPair<int,int> memInPos(const MemCfg& g, const MemLayout& L, int i) {
-    // 先得到相对左上角的坐标，再平移到元件中心
+    // 先得到相对左上角的坐标（纵向按 10 单位的槽位），再放大并平移到元件中心
     int x = 0, y = 0;
     if (i == L.iAddr) { x = 0; y = 10; }
     else if (L.iDin >= 0 && i >= L.iDin && i < L.iDin + L.nDin) {
@@ -194,12 +195,12 @@ QPair<int,int> memInPos(const MemCfg& g, const MemLayout& L, int i) {
     else if (i == L.iClk) y = 70 + L.nLE * 10 + L.nBE * 10;
     else if (L.iLE >= 0 && i >= L.iLE && i < L.iLE + L.nLE) y = 70 + (i - L.iLE) * 10;
     else if (L.iBE >= 0 && i >= L.iBE && i < L.iBE + L.nBE) y = 70 + (L.nBE - (i - L.iBE) - 1) * 10;
-    else if (i == L.iClr) { x = 40; y = 0; }
-    return { x - L.w / 2, y - L.h / 2 };
+    else if (i == L.iClr) { x = 60; y = 0; }
+    return { x - L.w / 2, sy(y) - L.h / 2 };
 }
 QPair<int,int> memOutPos(const MemCfg& g, const MemLayout& L, int line) {
     const int y = L.ctrlHeight + (g.dataBits == 1 ? 10 : 0) + line * 10;
-    return { L.w - L.w / 2, y - L.h / 2 };
+    return { L.w - L.w / 2, sy(y) - L.h / 2 };
 }
 
 // ---------- Video 配置 ----------
@@ -223,8 +224,9 @@ static int bitsFor(int n) { int b = 0; int x = n - 1; while (x > 0) { ++b; x >>=
 int videoXBits(const VideoCfg& v) { return qMax(1, bitsFor(v.width)); }
 int videoYBits(const VideoCfg& v) { return qMax(1, bitsFor(v.height)); }
 void videoBox(const VideoCfg& v, int* w, int* h) {
-    const int bw = qMax(v.scale * v.width + 14, 100);
-    const int bh = qMax(v.scale * v.height + 14, 20);
+    // 引脚在底边，间距 40；外框至少容纳 6 个引脚，底部多留一行放引脚名
+    const int bw = qMax(v.scale * v.width + 14, 260);
+    const int bh = qMax(v.scale * v.height + 14 + 26, 60);
     if (w) *w = (bw + 19) / 20 * 20;
     if (h) *h = (bh + 19) / 20 * 20;
 }

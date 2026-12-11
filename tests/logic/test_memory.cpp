@@ -50,7 +50,10 @@ private slots:
         const MemLayout L = memLayout(memCfg(c));
         QCOMPARE(L.nInputs, 5);               // A, Din, OE, WE, CLK
         QCOMPARE(L.nDout, 1);
-        QCOMPARE(L.w, 240);
+        QCOMPARE(L.w, 260);
+        // 引脚纵向间距不小于 24，避免圆点重叠
+        const MemCfg g = memCfg(c);
+        QVERIFY(memInPos(g, L, 3).second - memInPos(g, L, 2).second >= 24);
     }
     void ramWritesOnRisingEdgeOnly() {
         QVariantMap c; c["type"] = "ram"; applyDefaults(c); c["memKey"] = "t/ram";

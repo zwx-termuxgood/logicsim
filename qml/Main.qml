@@ -219,7 +219,7 @@ ApplicationWindow {
             // 防抖刷新错误
             if (!root.forceQuit) root.dirty = true
             // 非强制退出时标记为已修改
-            soundSync.restart()
+            root.scheduleSound()
             // 蜂鸣器：合并短时间内的多次变化后再同步声音
         }
         onGeometryChanged: {
@@ -267,7 +267,7 @@ ApplicationWindow {
             // 清空缩短候选
             root.rebuildCachesFull()
             // 全量重建缓存
-            soundSync.restart()
+            root.scheduleSound()
             // 上下文切换后蜂鸣器集合不同，重新同步声音
         }
         onSubcircuitsChanged: { root.subList = circuit.subcircuits }
@@ -280,13 +280,17 @@ ApplicationWindow {
         // 最近文件变化时同步缓存
         onClockChanged: { canvasView.requestPaint() }
         // 时钟状态变化时重绘
-        onSimulationTick: { canvasView.requestPaint() }
+        onSimulationTick: {
+            canvasView.requestPaint()
+            // 事件引擎下输入翻转/时钟推进只发 simulationTick：节流同步声音（不能用 restart，否则时钟连续运行时永远不触发）
+            root.scheduleSound()
+        }
         onMemoryChanged: { canvasView.requestPaint() }
         // 仿真推进时重绘
-        onSimulationChanged: { canvasView.requestPaint(); soundSync.restart() }
-        onSubBuzzerEnabledChanged: soundSync.restart()
+        onSimulationChanged: { canvasView.requestPaint(); root.scheduleSound() }
+        onSubBuzzerEnabledChanged: root.scheduleSound()
         // 仿真启停时重绘
-        onEngineChanged: { canvasView.requestPaint(); soundSync.restart() }
+        onEngineChanged: { canvasView.requestPaint(); root.scheduleSound() }
         // 引擎切换时重绘
         onEngineSettingsChanged: { canvasView.requestPaint() }
         // 引擎设置变化时重绘
@@ -300,8 +304,11 @@ ApplicationWindow {
     BuzzerAudio {
         id: buzzerAudio
     }
+    // 声音同步调度：只在计时器未运行时启动（节流，保证末尾一次一定执行）。
+    // 注意不能用 restart()：事件引擎运行时每 16ms 都会发 changed，restart 会让 40ms 的计时器永远走不完。
+    function scheduleSound() { if (!soundSync.running) soundSync.start() }
     Timer {
-        // 声音同步防抖：电路值连续变化时只在停顿 40ms 后同步一次
+        // 声音同步节流：电路值连续变化时只在停顿 40ms 后同步一次
         id: soundSync
         interval: 40
         onTriggered: {
