@@ -277,3 +277,4 @@ inline QVariantList clippedPath(const QVariantList& path, bool front, int x, int
 } // namespace Grid
 
 #endif // LOGICSIM_GRID_H
+

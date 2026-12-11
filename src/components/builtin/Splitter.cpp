@@ -44,3 +44,4 @@ public:
 }
 std::unique_ptr<Definition> createSplitterDefinition() { return std::make_unique<SplitterDefinition>(); }
 } // namespace Components
+

@@ -40,3 +40,4 @@ QStringList Circuit::pasteSelection(const QVariantList& data, double dx, double 
     // 返回新元件 ID 列表，供调用方继续操作（如选中粘贴出的元件）
     return r.newIds;
 }
+

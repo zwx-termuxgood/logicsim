@@ -19,3 +19,4 @@ public:
 }
 std::unique_ptr<Definition> createOutputDefinition() { return std::make_unique<OutputDefinition>(); }
 } // namespace Components
+

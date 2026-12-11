@@ -44,3 +44,4 @@ inline bool connects(const QVariantMap& w, const QString& compId) {
 
 #endif // WIRE_H
 // 结束头文件保护
+

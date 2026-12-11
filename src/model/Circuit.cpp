@@ -106,6 +106,7 @@ void Circuit::loadSettings() {
     m_autoSpeed      = s.value("sim/autoSpeed", true).toBool();
     // 读取是否显示仿真时间
     m_showSimTime    = s.value("sim/showSimTime", false).toBool();
+    m_subBuzzerEnabled = s.value("sound/subBuzzer", false).toBool();
     // 读取时钟频率，钳位到 1..1000
     m_clockFrequency = qBound(1, s.value("sim/clockFrequency", 2).toInt(), 1000);
 
@@ -137,6 +138,7 @@ void Circuit::saveSettings() {
     s.setValue("sim/autoSpeed", m_autoSpeed);
     // 保存是否显示仿真时间
     s.setValue("sim/showSimTime", m_showSimTime);
+    s.setValue("sound/subBuzzer", m_subBuzzerEnabled);
     // 保存时钟频率
     s.setValue("sim/clockFrequency", m_clockFrequency);
     // 保存连线模式
@@ -155,6 +157,14 @@ void Circuit::setShowSimTime(bool b) {
     saveSettings();
     // 通知 QML 刷新
     emit showSimTimeChanged();
+}
+
+// 设置子电路蜂鸣器是否发声
+void Circuit::setSubBuzzerEnabled(bool b) {
+    if (m_subBuzzerEnabled == b) return;
+    m_subBuzzerEnabled = b;
+    saveSettings();
+    emit subBuzzerEnabledChanged();
 }
 
 // 定义"设置连线模式"接口
@@ -404,3 +414,4 @@ void Circuit::setAutoSpeed(bool a) {
     // 通知 QML 引擎设置变化
     emit engineSettingsChanged();
 }
+

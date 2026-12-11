@@ -1,3 +1,4 @@
+#include "logic/memory/Stateful.h"
 #include "EventEngine.h"
 // 引入本文件要实现的 EventEngine 类完整声明：定义其成员函数前必须看到类定义
 #include "logic/ComponentLogic.h"
@@ -325,6 +326,19 @@ QVector<QString> EventEngine::computeOutputs(const Node& n,
     // 节点类型
     const QString& t = n.type;
 
+    // ---- 有状态元件（RAM/ROM/Flash/Video）：转交 Stateful，未连线的输入按悬空(Z)处理 ----
+    if (Stateful::handles(t)) {
+        const int selfIdx = m_idToIdx.value(n.qid, -1);
+        QVector<QString> in = inputs;
+        for (int p = 0; p < in.size(); ++p)
+            if (selfIdx < 0 || !m_inDrivers.contains(pkey(selfIdx, p)))
+                in[p] = QString(in[p].size(), 'Z');
+        const QVector<QString> out = Stateful::propagate(n.qid, n.raw, in);
+        // 空结果表示"输出保持不变"
+        if (out.isEmpty() || out.size() != n.outVals.size()) return n.outVals;
+        return out;
+    }
+
     // ---- 数据源相关类型：各自处理 ----
     // input/const/output/led：输出就是其输入值（补齐/截断到位宽）
     if (t == "input" || t == "const" || t == "output" || t == "led") {
@@ -350,3 +364,4 @@ QVector<QString> EventEngine::computeOutputs(const Node& n,
     return ComponentLogic::computeCombinationalOutputs(
         t, inputs, bw, n.raw.value("outputSplits").toList());
 }
+

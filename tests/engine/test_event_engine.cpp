@@ -7,3 +7,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TesteventEngine)
 #include "test_event_engine.moc"
+

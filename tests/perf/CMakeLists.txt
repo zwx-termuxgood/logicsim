@@ -17,3 +17,4 @@ add_subdirectory("${LOGICSIM_SOURCE_DIR}/src/logic" "${CMAKE_CURRENT_BINARY_DIR}
 add_subdirectory("${LOGICSIM_SOURCE_DIR}/src/engine" "${CMAKE_CURRENT_BINARY_DIR}/engine")
 add_executable(logicsim_perf benchmark.cpp)
 target_link_libraries(logicsim_perf PRIVATE logicsim_engine Qt6::Core)
+

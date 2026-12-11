@@ -37,3 +37,4 @@ QString nextWireId(CircuitContext& ctx);
 
 #endif // IDALLOCATOR_H
 // 结束头文件保护
+

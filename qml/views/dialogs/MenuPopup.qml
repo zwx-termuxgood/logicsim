@@ -162,6 +162,11 @@ Popup {
                 // 点击：关闭弹窗并打开已导入文件列表
             }
             MenuRow {
+                // 菜单项：把当前电路保存为自定义模块
+                label: "保存为自定义模块…"
+                onTriggered: { menuPopup.close(); main.moduleNameDialogRef.open() }
+            }
+            MenuRow {
                 // 菜单项：最近
                 label: "最近"
                 // 显示文字
@@ -268,3 +273,4 @@ Popup {
         }
     }
 }
+

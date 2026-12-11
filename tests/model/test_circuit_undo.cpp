@@ -7,3 +7,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(TestcircuitUndo)
 #include "test_circuit_undo.moc"
+

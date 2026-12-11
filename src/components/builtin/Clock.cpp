@@ -21,3 +21,4 @@ public:
 }
 std::unique_ptr<Definition> createClockDefinition() { return std::make_unique<ClockDefinition>(); }
 } // namespace Components
+

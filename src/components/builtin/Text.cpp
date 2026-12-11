@@ -19,3 +19,4 @@ public:
 }
 std::unique_ptr<Definition> createTextDefinition() { return std::make_unique<TextDefinition>(); }
 } // namespace Components
+

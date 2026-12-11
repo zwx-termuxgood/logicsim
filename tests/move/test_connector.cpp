@@ -32,3 +32,4 @@ private slots:
 };
 QTEST_GUILESS_MAIN(Testconnector)
 #include "test_connector.moc"
+

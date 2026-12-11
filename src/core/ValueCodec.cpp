@@ -295,3 +295,4 @@ QVariantList parse(const QString& text, const QString& base, int bw, QString* er
 
 } // namespace ValueCodec
 // 关闭 ValueCodec 命名空间
+

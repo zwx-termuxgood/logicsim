@@ -19,3 +19,4 @@ public:
 }
 std::unique_ptr<Definition> createXnorDefinition() { return std::make_unique<XnorDefinition>(); }
 } // namespace Components
+

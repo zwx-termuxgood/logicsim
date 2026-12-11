@@ -27,6 +27,8 @@
 #include "core/CircuitContext.h"
 // 引入电路上下文结构体：Circuit 内部用 Context（= CircuitContext）存放一组元件与连线
 #include "core/UndoData.h"
+#include <memory>
+class ModuleStore;
 // 引入撤销数据结构：CircuitUndoData、UndoEntry、UndoScope 在成员函数签名中使用
 
 class EventEngine;
@@ -100,7 +102,12 @@ class Circuit : public QObject
     // 仿真速度的 10 的指数形式（0..12），便于 UI 用滑条整数表示
     Q_PROPERTY(bool autoSpeed READ autoSpeed WRITE setAutoSpeed NOTIFY engineSettingsChanged)
     // 是否自动速度：true 时每帧固定推进 1000 单位
+    // 自定义模块库（应用内部存储）的列表快照
+    Q_PROPERTY(QVariantList modules READ modules NOTIFY modulesChanged)
+    Q_PROPERTY(double memRevision READ memRevision NOTIFY memoryChanged)
     Q_PROPERTY(bool showSimTime READ showSimTime WRITE setShowSimTime NOTIFY showSimTimeChanged)
+    // 子电路内部的蜂鸣器是否发声：默认 false，在设置页开启；持久化到 QSettings
+    Q_PROPERTY(bool subBuzzerEnabled READ subBuzzerEnabled WRITE setSubBuzzerEnabled NOTIFY subBuzzerEnabledChanged)
     // 是否显示仿真时间，独立信号 showSimTimeChanged 因为不涉及引擎设置
     Q_PROPERTY(QString wireMode READ wireMode WRITE setWireMode NOTIFY wireModeChanged)
     // 连线模式（"bezier"/"ortho"/"switchable"）：全局策略
@@ -179,6 +186,8 @@ public:
     void setAutoSpeed(bool a);
     // 设置自动速度：保存设置并发 engineSettingsChanged
     bool showSimTime() const { return m_showSimTime; }
+    bool subBuzzerEnabled() const { return m_subBuzzerEnabled; }
+    void setSubBuzzerEnabled(bool b);
     // 返回是否显示仿真时间
     void setShowSimTime(bool b);
     // 设置显示仿真时间：保存设置并发 showSimTimeChanged
@@ -305,6 +314,23 @@ public:
     Q_INVOKABLE QVariantMap allPortsInfo() const;
     // 一次性返回所有元件的端口信息：QML 连线时的批量查询入口
     Q_INVOKABLE QVariantMap statistics() const;
+    // 发声源快照：列出当前电路里所有蜂鸣器及其输入值，供应用层音频使用。
+    // includeSub 为 true 时也包含子电路实例内部的蜂鸣器（仅事件引擎下可取到各实例独立的值）。
+    // 每项字段：id（实例路径，如 "C3/C1"）、type、inputPortValues、connectedInputs（各输入脚是否连线）及蜂鸣器属性。
+    Q_INVOKABLE QVariantList soundSources(bool includeSub);
+    // ---- RAM/ROM/Flash/Video ----
+    Q_INVOKABLE QVariantMap memInfo(const QString& compId);
+    Q_INVOKABLE QVariantList memRead(const QString& compId, double start, int count);
+    Q_INVOKABLE void memWrite(const QString& compId, double addr, double value);
+    Q_INVOKABLE void memClear(const QString& compId);
+    Q_INVOKABLE void memFill(const QString& compId, double start, double count, double value);
+    Q_INVOKABLE QString memLoadFile(const QString& compId, const QString& path, const QString& format);
+    Q_INVOKABLE QString memSaveFile(const QString& compId, const QString& path, const QString& format);
+    Q_INVOKABLE QStringList memFormats() const;
+    Q_INVOKABLE QVariantMap videoCursor(const QString& compId);
+    double memRevision() const;
+    void assignMemKeys();
+    void syncMemToComps();
     // 统计各类元件数量：递归遍历根与子电路，避免循环引用重复计数
 
     Q_INVOKABLE QString addSubcircuit(const QString& name);
@@ -344,6 +370,24 @@ public:
     // 移除某次导入产生的所有子电路：按前缀批量清理
     Q_INVOKABLE QVariantList importedFiles() const;
     // 返回已导入文件信息列表，供 UI 展示与卸载
+    // ---- 自定义模块 ----
+    // 模块库列表：{ id, name, inCount, outCount, inNames, outNames, subCount }
+    QVariantList modules() const;
+    // 把当前整个电路（主电路 + 其子电路）保存成一个模块；返回模块 id，失败返回空串
+    Q_INVOKABLE QString saveCurrentAsModule(const QString& name);
+    // 把一个电路文件导入为模块；返回模块 id，失败返回空串
+    Q_INVOKABLE QString importModuleFile(const QString& path);
+    // 批量删除模块，返回实际删除数量。已放进电路里的实例不受影响
+    Q_INVOKABLE int removeModules(const QStringList& ids);
+    Q_INVOKABLE bool renameModule(const QString& id, const QString& name);
+    // 导出单个模块为独立电路文件
+    Q_INVOKABLE bool exportModule(const QString& id, const QString& path);
+    // 批量导出到某个目录，文件名取模块名（重名自动加序号）；返回成功数量
+    Q_INVOKABLE int exportModules(const QStringList& ids, const QString& dirPath);
+    // 放置前调用：确保该模块已载入当前电路，返回可用于放置的子电路 id（失败返回空串）
+    Q_INVOKABLE QString ensureModule(const QString& moduleId);
+    // 子电路 id 是否属于某个模块的内部（这类子电路不在子电路列表里显示）
+    Q_INVOKABLE bool isModuleInternal(const QString& subId) const;
     Q_INVOKABLE void clear();
     // 清空整个电路：重置根、子电路、时钟、引擎、剪贴板等所有状态
     Q_INVOKABLE void evaluate();
@@ -403,6 +447,9 @@ signals:
     void engineSettingsChanged();
     // 引擎参数（延迟/速度）变化
     void showSimTimeChanged();
+    void modulesChanged();
+    void memoryChanged();
+    void subBuzzerEnabledChanged();
     // 显示仿真时间开关变化
     void structureChanged();
     // 结构变化（增删元件/连线、属性结构变化）：QML 需重建连线网络等
@@ -464,6 +511,11 @@ private:
     int m_subCounter = 0;
     // 子电路编号计数器：每次 addSubcircuit 自增
     int m_importCounter = 0;
+    // 模块 id → { rootSubId, subIds }：当前电路里已载入的模块（内部子电路在子电路列表里隐藏）
+    QHash<QString, QVariantMap> m_moduleInst;
+    std::shared_ptr<ModuleStore> m_moduleStore;
+    ModuleStore& moduleStore() const;
+    QSet<QString> hiddenSubIds() const;
     // 导入前缀计数器：保证每次导入前缀唯一
     QVariantList m_errors;
     // 缓存的错误列表
@@ -512,6 +564,7 @@ private:
     bool m_autoSpeed = true;
     // 自动速度标志
     bool m_showSimTime = false;
+    bool m_subBuzzerEnabled = false;
     // 是否显示仿真时间
 
     QString m_wireMode = "bezier";
@@ -525,6 +578,7 @@ private:
     // 返回当前上下文引用：根或 m_subContexts 中对应项，找不到回退根
     const Context& currentCtx() const;
     // const 版本
+    QVariantMap memComponent(const QString& compId, QString* key);
     Context* ctxById(const QString& id);
     // 按 ID 查上下文指针：空串返回 &m_root，找不到返回 nullptr
     const Context* ctxById(const QString& id) const;
@@ -606,3 +660,4 @@ private:
 
 #endif
 // 结束头文件保护
+

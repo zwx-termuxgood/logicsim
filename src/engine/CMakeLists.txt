@@ -8,3 +8,4 @@ add_library(logicsim_engine STATIC
     iter/IterEngine.cpp
 )
 target_link_libraries(logicsim_engine PUBLIC logicsim_logic Qt6::Core)
+

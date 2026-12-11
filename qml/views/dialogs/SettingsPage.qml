@@ -32,6 +32,10 @@ Rectangle {
     property bool autoSpeed: true
     // 是否自动速度
     property bool showSimTime: false
+    property bool subBuzzer: false
+    property int tabIndex: 0
+    // 0 = 常规，1 = 元件（自定义模块）
+    // 子电路内的蜂鸣器是否发声
     // 是否显示仿真时间
     property string errorText: ""
     // 校验错误文本，非空时显示
@@ -50,6 +54,7 @@ Rectangle {
         speedExp = main.circuitRef.simulationSpeedExp
         // 显示仿真时间
         showSimTime = main.circuitRef.showSimTime
+        subBuzzer = main.circuitRef.subBuzzerEnabled
 
         // 取连线模式
         var wm = main.circuitRef.wireMode
@@ -61,7 +66,7 @@ Rectangle {
 
     Component.onCompleted: syncFromCircuit()
     // 组件加载完成时同步一次
-    onVisibleChanged: if (visible) syncFromCircuit()
+    onVisibleChanged: if (visible) { syncFromCircuit(); tabIndex = 0 }
     // 每次显示时重新同步，保证反映最新设置
 
     Rectangle {
@@ -124,9 +129,45 @@ Rectangle {
         }
     }
 
+    Row {
+        // 设置页标签：常规 / 元件
+        id: tabBar
+        anchors.top: titleBar.bottom
+        anchors.left: parent.left
+        anchors.leftMargin: 20
+        anchors.topMargin: 10
+        spacing: 8
+        Repeater {
+            model: ["常规", "元件"]
+            delegate: Rectangle {
+                width: 90; height: 32
+                radius: Theme.buttonRadius
+                color: settingsPage.tabIndex === index ? Theme.bgButtonHover : Theme.bgButton
+                border.color: settingsPage.tabIndex === index ? Theme.accentPurple : Theme.borderStrong
+                border.width: 1
+                Text {
+                    anchors.centerIn: parent; text: modelData
+                    color: Theme.text; font.pixelSize: Theme.fsNormal
+                }
+                MouseArea { anchors.fill: parent; onClicked: settingsPage.tabIndex = index }
+            }
+        }
+    }
+
+    ModulesPage {
+        // "元件"页：自定义模块管理
+        anchors.top: tabBar.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        visible: settingsPage.tabIndex === 1
+        main: settingsPage.main
+    }
+
     Flickable {
         // 设置内容可滚动容器
-        anchors.top: titleBar.bottom
+        visible: settingsPage.tabIndex === 0
+        anchors.top: tabBar.bottom
         // 顶部对齐标题栏底部
         anchors.left: parent.left
         // 左侧对齐
@@ -683,6 +724,20 @@ Rectangle {
                             // 垂直居中
                         }
                     }
+                    CheckBox {
+                        // 子电路蜂鸣器开关：默认不响
+                        id: subBuzzerBox
+                        text: "子电路内的蜂鸣器发声（默认关闭）"
+                        checked: settingsPage.subBuzzer
+                        onToggled: settingsPage.subBuzzer = checked
+                        contentItem: Text {
+                            text: subBuzzerBox.text
+                            color: Theme.text
+                            font.pixelSize: Theme.fsNormal
+                            leftPadding: subBuzzerBox.indicator.width + 6
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
                 }
             }
 
@@ -796,6 +851,7 @@ Rectangle {
 
         // 写回显示仿真时间开关
         main.circuitRef.showSimTime = showSimTime
+        main.circuitRef.subBuzzerEnabled = subBuzzer
 
         // 连线模式索引映射到字符串
         var wm = (wireModeIndex === 1) ? "ortho"
@@ -822,7 +878,9 @@ Rectangle {
         autoSpeed = true
         // 显示仿真时间默认关
         showSimTime = false
+        subBuzzer = false
         // 连线模式默认贝塞尔
         wireModeIndex = 0
     }
 }
+

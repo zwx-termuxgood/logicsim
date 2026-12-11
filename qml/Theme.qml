@@ -143,3 +143,6 @@ QtObject {
     readonly property int fsLarge:            14
     // 大字号
 }
+
+
+

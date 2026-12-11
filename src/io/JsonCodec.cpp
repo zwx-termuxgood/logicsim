@@ -343,3 +343,4 @@ DecodedData decode(const QVariantMap& data) {
 
 } // namespace JsonCodec
 // 关闭 JsonCodec 命名空间
+

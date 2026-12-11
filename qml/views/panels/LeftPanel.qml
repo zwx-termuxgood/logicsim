@@ -340,6 +340,55 @@ Rectangle {
                 }
 
                 Rectangle {
+                    // 自定义模块分组标题行
+                    width: parent.width; height: 22; color: Theme.bgDialog
+                    Text {
+                        anchors.left: parent.left; anchors.leftMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (leftPanel.isGroupExpanded("__module__") ? "▾ " : "▸ ")
+                              + "自定义模块 (" + main.circuitRef.modules.length + ")"
+                        color: Theme.accentPurple
+                        font.pixelSize: Theme.fsSmall; font.bold: true
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: leftPanel.toggleGroup("__module__")
+                    }
+                }
+                Repeater {
+                    model: leftPanel.isGroupExpanded("__module__") ? main.circuitRef.modules : []
+                    delegate: Rectangle {
+                        width: parent.width - 10; x: 5; height: 32
+                        radius: Theme.smallRadius
+                        color: modItemMa.pressed ? Theme.bgButtonHover : Theme.bgButton
+                        border.color: (main.placingType === "sub" && main.placingModuleId === modelData.id)
+                                      ? Theme.accentPurple : Theme.borderWeak
+                        border.width: 1
+                        Text {
+                            anchors.left: parent.left; anchors.leftMargin: 10
+                            anchors.right: parent.right; anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.name + " [" + modelData.inCount + "/" + modelData.outCount + "]"
+                            color: Theme.text; font.pixelSize: Theme.fsSmall
+                            elide: Text.ElideRight
+                        }
+                        MouseArea {
+                            id: modItemMa
+                            anchors.fill: parent
+                            onClicked: {
+                                // 先把模块载入当前电路（已载入则复用），再按子电路方式放置
+                                var sid = main.circuitRef.ensureModule(modelData.id)
+                                if (sid === "") { main.statusText = "无法载入模块（只读视图中不能放置）"; return }
+                                main.placingType = "sub"
+                                main.placingSubId = sid
+                                main.placingModuleId = modelData.id
+                                main.statusText = "已选择模块 " + modelData.name + "，点画布放置"
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
                     // 子电路分组标题行
                     width: parent.width; height: 22; color: Theme.bgDialog
                     // 宽铺满，固定高度，对话框背景色
@@ -457,6 +506,7 @@ Rectangle {
                                     main.placingType = "sub"
                                     // 进入子电路放置态
                                     main.placingSubId = modelData.id
+                                    main.placingModuleId = ""
                                     // 记录待放置子电路
                                     main.statusText = "已选择 " + modelData.name + "，点画布放置"
                                     // 状态栏提示
@@ -570,6 +620,7 @@ Rectangle {
                 main.placingType = "sub"
                 // 进入子电路放置态
                 main.placingSubId = subCtxMenu.subId
+                main.placingModuleId = ""
                 // 记录待放置子电路
             }
         }
@@ -766,3 +817,4 @@ Rectangle {
         }
     }
 }
+

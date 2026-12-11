@@ -3,6 +3,9 @@
 // 清单仅列出定义文件；库内分类与顺序由各定义属性决定，不由数组位置决定。
 var files = [
     "builtin/AndDefinition.qml",
+    "builtin/BuzzerDefinition.qml",
+    "builtin/BuzzerPassiveDefinition.qml",
+    "builtin/FlashDefinition.qml",
     "builtin/ClockDefinition.qml",
     "builtin/ConstDefinition.qml",
     "builtin/HubDefinition.qml",
@@ -15,10 +18,14 @@ var files = [
     "builtin/OrDefinition.qml",
     "builtin/OutputDefinition.qml",
     "builtin/PtranDefinition.qml",
+    "builtin/RamDefinition.qml",
+    "builtin/RomDefinition.qml",
     "builtin/SplitterDefinition.qml",
     "builtin/SubDefinition.qml",
     "builtin/TextDefinition.qml",
     "builtin/TgateDefinition.qml",
+    "builtin/VideoDefinition.qml",
     "builtin/XnorDefinition.qml",
     "builtin/XorDefinition.qml"
 ]
+

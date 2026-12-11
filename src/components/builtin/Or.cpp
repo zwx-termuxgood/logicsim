@@ -19,3 +19,4 @@ public:
 }
 std::unique_ptr<Definition> createOrDefinition() { return std::make_unique<OrDefinition>(); }
 } // namespace Components
+

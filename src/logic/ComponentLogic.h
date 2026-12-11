@@ -110,3 +110,4 @@ QVector<QString> computeCombinationalOutputs(const QString& type,
 
 #endif // COMPONENTLOGIC_H
 // 结束头文件保护
+

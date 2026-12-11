@@ -7,3 +7,4 @@ inline void runToIdle(EventEngine& eng, quint64 step = 100000, quint64 budget = 
     for (int i = 0; i < 1000 && !eng.isIdle(); ++i)
         eng.run(step, budget);
 }
+

@@ -44,3 +44,4 @@ QVariantList parse(const QString& text, const QString& base, int bw, QString* er
 
 #endif // VALUECODEC_H
 // 结束头文件保护
+
