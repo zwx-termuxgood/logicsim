@@ -354,7 +354,8 @@ function incrementNonBinaryInput(main, comp, base) {
         nextStr = String(Math.floor(next))
     } else {
         // 浮点：整数就不带小数点，非整数正常 tostring
-        nextStr = String(next)
+        // 去掉 JS 浮点加法的尾部误差（如 0.1+1 的长尾），保持十进制显示干净
+        nextStr = String(parseFloat(next.toPrecision(base === "f32" ? 9 : 15)))
     }
 
     // 写回（setInputFromString 内部会按组件当前 displayBase 解析 nextStr）

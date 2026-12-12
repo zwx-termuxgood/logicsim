@@ -14,7 +14,8 @@ ComponentDefinition {
     categoryOrder: 0
     libraryOrder: 2
     displayBase: true
-    function size(comp) { return { w: Math.max(60, (comp.bitWidth || 1) * 22 + 8), h: 40 } }
+    function sizeSignature(comp) { return (comp.displayBase || "bin") + "|" + (comp.bitCols || 0) }
+    function size(comp) { var l = Geometry.sourceLayout(comp); return { w: l.w, h: l.h } }
     function paint(ctx, comp, sp, w, h, viewScale, isSel, simplify, circuit) {
         var t = typeId
 
@@ -38,15 +39,13 @@ ComponentDefinition {
         // 二进制：逐位画小方块
         if (base === "bin") {
             // 逐位绘制
+            var layout = Geometry.sourceLayout(comp)
             for (var i2 = 0; i2 < bw; ++i2) {
-                // 该位方块左上角 x
-                var gx2 = sp.x + (4 + i2 * 22) * viewScale
-                // 该位方块左上角 y
-                var gy2 = sp.y + 4 * viewScale
-                // 该位方块宽
-                var gw2 = 20 * viewScale
-                // 该位方块高
-                var gh2 = h - 8 * viewScale
+                var cell = Geometry.sourceBitCell(layout, i2)
+                var gx2 = sp.x + cell.x * viewScale
+                var gy2 = sp.y + cell.y * viewScale
+                var gw2 = cell.w * viewScale
+                var gh2 = cell.h * viewScale
                 // 该位字符，缺失按 '0'
                 var ch = (i2 < ovStr.length) ? ovStr.charAt(i2) : '0'
                 // 按位状态选填充色

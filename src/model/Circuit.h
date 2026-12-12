@@ -369,6 +369,9 @@ public:
     Q_INVOKABLE bool removeImportedFile(const QString& path);
     // 移除某次导入产生的所有子电路：按前缀批量清理
     Q_INVOKABLE QVariantList importedFiles() const;
+    void writeBackImportedFiles();
+    bool importFileImpl(const QString& path, const QString& forcedPrefix, bool restoring);
+
     // 返回已导入文件信息列表，供 UI 展示与卸载
     // ---- 自定义模块 ----
     // 模块库列表：{ id, name, inCount, outCount, inNames, outNames, subCount }

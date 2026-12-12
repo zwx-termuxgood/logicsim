@@ -803,7 +803,7 @@ Flickable {
             Column {
                 // 输入开关/常量的二进制排布：每行位数 / 行数（最高位在左上，最低位固定在右下角）
                 visible: propertyPanel.selComp !== null
-                         && (propertyPanel.selCompType === "input" || propertyPanel.selCompType === "const")
+                         && (propertyPanel.selCompType === "input" || propertyPanel.selCompType === "const" || propertyPanel.selCompType === "output")
                          && propertyPanel.displayBase === "bin" && propertyPanel.bitWidth > 1
                 spacing: 4; width: parent.width
                 PropSpin {

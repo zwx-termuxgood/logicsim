@@ -46,12 +46,20 @@ ComponentDefinition {
             lvStr = comp.inputPortValues[0] || ""
         // LED 颜色，缺省金色
         var ledColor = comp.color || "#ffd700"
+        // 光晕：用径向渐变代替 shadowBlur（shadowBlur 在 Canvas 里非常慢）
+        function halo(cx, cy, r0, ext) {
+            if (viewScale < 0.25) return
+            var g = ctx.createRadialGradient(cx, cy, r0 * 0.6, cx, cy, r0 + ext)
+            g.addColorStop(0, ledColor); g.addColorStop(1, "rgba(0,0,0,0)")
+            ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = g
+            ctx.beginPath(); ctx.arc(cx, cy, r0 + ext, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+        }
         // 非二进制：整串格式化后居中显示
         if (base !== "bin") {
             // 任一位为 1：整个底座点亮并带光晕
             if (lvStr.indexOf("1") >= 0) {
+                halo(sp.x + w / 2, sp.y + h / 2, Math.min(w, h) / 2, 14 * viewScale)
                 ctx.save()
-                ctx.shadowColor = ledColor; ctx.shadowBlur = 18 * viewScale
                 ctx.globalAlpha = 0.85; ctx.fillStyle = ledColor
                 ctx.beginPath(); ctx.arc(sp.x + w / 2, sp.y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2); ctx.fill()
                 ctx.restore()
@@ -68,12 +76,18 @@ ComponentDefinition {
             ctx.fillText(ldStr, sp.x + w / 2, sp.y + h / 2)
         // 二进制：逐位点亮整个单元（亮起时覆盖整个组件并向外溢出一圈光晕）
         } else {
+            // 先画所有亮位的光晕，再画各格，避免光晕盖住相邻格
+            for (var ih = 0; ih < bw; ++ih) {
+                if (ih < lvStr.length && lvStr.charAt(ih) === '1') {
+                    if (bw === 1) halo(sp.x + w / 2, sp.y + h / 2, Math.min(w, h) / 2, 14 * viewScale)
+                    else halo(sp.x + (3 + ih * 22 + 11) * viewScale, sp.y + h / 2, Math.max(11 * viewScale, h / 2), 12 * viewScale)
+                }
+            }
             for (var i3 = 0; i3 < bw; ++i3) {
                 var ch3 = (i3 < lvStr.length) ? lvStr.charAt(i3) : '0'
                 var lit = ch3 === '1'
                 var col3 = lit ? ledColor : (ch3 === 'Z') ? "#ffb74d" : (ch3 === 'E') ? "#e05252" : "#2a2a2a"
                 ctx.save()
-                if (lit) { ctx.shadowColor = ledColor; ctx.shadowBlur = 18 * viewScale }
                 ctx.fillStyle = col3
                 ctx.beginPath()
                 if (bw === 1) {

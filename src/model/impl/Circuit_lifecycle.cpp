@@ -1,3 +1,4 @@
+#include <QRegularExpression>
 #include "model/Circuit.h"
 // 包含 Circuit 自身的类声明（src/Circuit.h），本文件所有函数签名、成员变量都必须先有完整声明才能定义
 // .cpp 的第一件事永远是包含自己所属类的头文件：成员访问、Qt moc 生成代码都依赖它
@@ -1430,6 +1431,15 @@ bool Circuit::fromJson(const QVariantMap& data) {
             m_moduleInst[it.key()] = it.value().toMap();
     }
     // 清空导入记录
+    {
+        // 自动恢复上次导入的外部文件（导入记录保存在宿主文件里）；读取失败的文件跳过
+        const QVariantList recs = data.value("importedFiles").toList();
+        for (const auto& rv : recs) {
+            const QVariantMap r = rv.toMap();
+            const QString ip = r.value("path").toString();
+            if (!ip.isEmpty()) importFileImpl(ip, r.value("prefix").toString(), true);
+        }
+    }
 
     if (m_eventEngine) {
         // 【条件】引擎存在时才处理延迟覆盖
@@ -1620,7 +1630,31 @@ bool Circuit::saveToFile(const QString& path) {
     if (path.isEmpty()) return false;
     // 【提前返回】路径为空直接失败
 
-    QJsonObject obj = QJsonObject::fromVariantMap(toJson());
+    // 导入的外部文件：宿主文件只记录“导入了哪些文件（路径+前缀）”，不保存其子电路内容；
+    // 下次打开时按记录自动重新导入（前缀不变，已放置的实例继续有效）；
+    // 导入文件里的修改在保存时写回各自的源文件
+    QVariantMap hostMap = toJson();
+    if (!m_importedFiles.isEmpty()) {
+        QStringList pfx;
+        QVariantList records;
+        for (auto it = m_importedFiles.constBegin(); it != m_importedFiles.constEnd(); ++it) {
+            pfx << it.value().value("prefix").toString();
+            QVariantMap r;
+            r["path"] = it.key();
+            r["prefix"] = it.value().value("prefix");
+            records.append(r);
+        }
+        QVariantList subsOut;
+        for (const auto& sv : hostMap.value("subcircuits").toList()) {
+            const QString sid = sv.toMap().value("id").toString();
+            bool imp = false;
+            for (const auto& p : pfx) if (!p.isEmpty() && sid.startsWith(p)) imp = true;
+            if (!imp) subsOut.append(sv);
+        }
+        hostMap["subcircuits"] = subsOut;
+        hostMap["importedFiles"] = records;
+    }
+    QJsonObject obj = QJsonObject::fromVariantMap(hostMap);
     // 把 toJson() 得到的 QVariantMap 转成 QJsonObject
 
     QByteArray bytes = QJsonDocument(obj).toJson(QJsonDocument::Indented);
@@ -1666,7 +1700,7 @@ bool Circuit::saveToFile(const QString& path) {
     // 正常路径下关闭文件
 
     addRecentFile(path);
-    // 把该路径加入"最近打开文件"列表
+    writeBackImportedFiles();
 
     return true;
     // 返回成功
@@ -1674,6 +1708,74 @@ bool Circuit::saveToFile(const QString& path) {
 }
 // saveToFile 结束
 // ——
+
+
+// 把导入文件（带前缀的子电路）的当前内容写回各自的源文件；失败不影响宿主保存
+void Circuit::writeBackImportedFiles() {
+    for (auto it = m_importedFiles.constBegin(); it != m_importedFiles.constEnd(); ++it) {
+        const QString srcPath = it.key();
+        const QString prefix = it.value().value("prefix").toString();
+        const QString baseName = it.value().value("baseName").toString();
+        const QString rootId = prefix + "ROOT";
+        if (!m_subContexts.contains(rootId)) continue;
+        QHash<QString, QString> back;
+        back.insert(rootId, QString());
+        for (const auto& sidv : it.value().value("subIds").toList()) {
+            const QString sid = sidv.toString();
+            if (sid != rootId && sid.startsWith(prefix)) back.insert(sid, sid.mid(prefix.size()));
+        }
+        auto unpre = [&](const QString& v) { return v.startsWith(prefix) ? v.mid(prefix.size()) : v; };
+        auto conv = [&](CircuitContext ctx) {
+            for (int i = 0; i < ctx.components.size(); ++i) {
+                QVariantMap c = ctx.components[i].toMap();
+                c["id"] = unpre(c.value("id").toString());
+                if (c.value("type").toString() == "sub") {
+                    const QString sid = c.value("subId").toString();
+                    if (back.contains(sid)) c["subId"] = back.value(sid);
+                }
+                ctx.components[i] = c;
+            }
+            for (int i = 0; i < ctx.wires.size(); ++i) {
+                QVariantMap w = ctx.wires[i].toMap();
+                w["id"] = unpre(w.value("id").toString());
+                if (w.contains("fromComp")) w["fromComp"] = unpre(w.value("fromComp").toString());
+                if (w.contains("toComp")) w["toComp"] = unpre(w.value("toComp").toString());
+                ctx.wires[i] = w;
+            }
+            return ctx;
+        };
+        CircuitContext root = conv(m_subContexts.value(rootId));
+        QHash<QString, CircuitContext> subs;
+        QHash<QString, QString> names;
+        const QString suffix = QString("（%1）").arg(baseName);
+        for (auto b = back.constBegin(); b != back.constEnd(); ++b) {
+            if (b.key() == rootId || !m_subContexts.contains(b.key())) continue;
+            subs[b.value()] = conv(m_subContexts.value(b.key()));
+            QString nm = m_subNames.value(b.key());
+            if (nm.endsWith(suffix)) nm.chop(suffix.size());
+            names[b.value()] = nm;
+        }
+        QFile rf(srcPath);
+        QVariantMap srcMap;
+        if (rf.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QByteArray data = rf.readAll();
+            rf.close();
+            QJsonDocument d = QJsonDocument::fromJson(data);
+            if (!d.isObject()) d = QJsonDocument::fromJson(extractFirstJsonObject(data));
+            if (d.isObject()) srcMap = d.object().toVariantMap();
+        }
+        if (srcMap.isEmpty()) continue;   // 源文件读不到/损坏：不覆盖
+        QVariantMap enc = JsonCodec::encode(root, subs, names, srcMap.value("subCounter").toInt(),
+                                            0, 0, QString(), 0, 0, 0, 0, false, {});
+        QVariantMap newMap = srcMap;
+        newMap["root"] = enc.value("root");
+        newMap["subcircuits"] = enc.value("subcircuits");
+        if (QJsonObject::fromVariantMap(newMap) == QJsonObject::fromVariantMap(srcMap)) continue;
+        QByteArray bytes = QJsonDocument(QJsonObject::fromVariantMap(newMap)).toJson(QJsonDocument::Indented);
+        QFile wf(srcPath);
+        if (wf.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) { wf.write(bytes); wf.close(); }
+    }
+}
 
 bool Circuit::loadFromFile(const QString& path) {
     // 定义 loadFromFile：从文件读取电路，解析 JSON（带容错），交给 fromJson 恢复
@@ -1895,6 +1997,10 @@ void Circuit::removeSubContextsByPrefix(const QString& prefix) {
 // ——
 
 bool Circuit::importFromFile(const QString& path) {
+    return importFileImpl(path, QString(), false);
+}
+
+bool Circuit::importFileImpl(const QString& path, const QString& forcedPrefix, bool restoring) {
     // 定义 importFromFile：把外部电路文件导入为当前文档中的一组子电路
 
     if (path.isEmpty()) return false;
@@ -1960,7 +2066,9 @@ bool Circuit::importFromFile(const QString& path) {
     if (baseName.isEmpty()) baseName = "外部电路";
     // 基名为空时用默认名"外部电路"
 
-    if (m_importedFiles.contains(path)) {
+    if (restoring) {
+        // 打开文件时自动恢复导入：不压撤销、不清理
+    } else if (m_importedFiles.contains(path)) {
         // 【分支 A】这个文件之前已经导入过 → 先卸载旧的导入
 
         QString oldPrefix = m_importedFiles.value(path).value("prefix").toString();
@@ -2084,7 +2192,14 @@ bool Circuit::importFromFile(const QString& path) {
     QString prefix;
     // 准备前缀字符串
 
-    do {
+    const bool useForced = !forcedPrefix.isEmpty() && !m_subContexts.contains(forcedPrefix + "ROOT");
+    if (useForced) {
+        prefix = forcedPrefix;
+        QRegularExpression re("^IMP(\\d+)_$");
+        auto m = re.match(prefix);
+        if (m.hasMatch()) m_importCounter = qMax(m_importCounter, m.captured(1).toInt());
+    }
+    if (!useForced) do {
         // do-while 循环：至少执行一次，直到生成的前缀未被占用
 
         prefix = QString("IMP%1_").arg(++m_importCounter);

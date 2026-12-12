@@ -176,6 +176,10 @@ ApplicationWindow {
 
     property alias subNameDialogRef: subNameDialog
     property alias moduleNameDialogRef: moduleNameDialog
+    property alias importDialogRef: importDialog
+    // 导入外部电路文件对话框引用
+    property alias importedFilesPopupRef: importedFilesPopup
+    // 已导入文件弹窗引用
     // 新建子电路对话框引用
     property alias closeConfirmRef: closeConfirm
     // 关闭确认对话框引用
@@ -1087,6 +1091,8 @@ ApplicationWindow {
     ContextPopup { id: contextPopup; main: root; anchorItem: topBar.ctxBtn }
     // 上下文选择弹窗实例，锚点为顶栏上下文按钮
     MenuPopup { id: menuPopup; main: root; anchorItem: topBar.menuBtn }
+    ImportedFilesPopup { id: importedFilesPopup; main: root }
+    // 已导入文件弹窗实例
     // 主菜单弹窗实例，锚点为顶栏菜单按钮
 
     SettingsPage {
@@ -1145,6 +1151,23 @@ ApplicationWindow {
         }
         onRejected: root.saveBeforeExit = false
    // 取消时清除"退出前保存"标记
+    }
+
+    FileDialog {
+        // 导入外部电路文件对话框：把另一个文件的全部电路作为临时子电路加载进当前文件
+        id: importDialog
+        title: "导入电路文件"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Logic JSON (*.json)"]
+        onAccepted: {
+            var path = root.fileUrlToLocal(selectedFile)
+            if (circuit.importFromFile(path)) {
+                root.dirty = true
+                root.statusText = "已导入：" + path
+            } else {
+                root.statusText = "导入失败：" + path
+            }
+        }
     }
 
     FileDialog {

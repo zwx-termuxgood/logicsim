@@ -114,7 +114,7 @@ void Circuit::setInputBase(const QString& id, const QString& base) {
     // 通知数据变化，QML 重新格式化显示
     emit changed();
     // 输入/常量的外框宽度随进制变化，引脚位置随之移动
-    if (c.value("type").toString() == "input" || c.value("type").toString() == "const")
+    if (c.value("type").toString() == "input" || c.value("type").toString() == "const" || c.value("type").toString() == "output")
         emit structureChanged();
 }
 
@@ -145,6 +145,16 @@ QString Circuit::getInputAsString(const QString& id) const {
     QVariantList bits = c.value("inputBits").toList();
     // 位列表转成二进制串（长度按位宽补齐）
     QString binStr = ValueCodec::bitsToString(bits, bw);
+    // 浮点进制：若保存了用户输入的精确十进制文本，且它仍对应当前位值，则显示该文本
+    // （避免 0.2 显示成 0.200000003）；位值被别的方式改过则回退到按位格式化
+    if (base == "f32" || base == "f64") {
+        const QString ft = c.value("floatText").toString();
+        if (!ft.isEmpty()) {
+            QString perr;
+            QVariantList pb = ValueCodec::parse(ft, base, bw, &perr);
+            if (perr.isEmpty() && ValueCodec::bitsToString(pb, bw) == binStr) return ft;
+        }
+    }
     // 再按显示进制格式化返回
     return ValueCodec::format(binStr, base, bw);
 }
@@ -180,8 +190,20 @@ QString Circuit::setInputFromString(const QString& id, const QString& text) {
     QVariantList bits = ValueCodec::parse(text, base, bw, &err);
     // 解析出错则直接返回错误消息
     if (!err.isEmpty()) return err;
+    // 浮点进制：保存用户输入的精确十进制文本（存档同样保存十进制），运算时才转成浮点位
+    const bool isFloatBase = (base == "f32" || base == "f64");
+    const QString floatTxt = text.trimmed();
     // 解析结果与当前值相同则视为成功但无需改动
-    if (c.value("inputBits").toList() == bits) return "";
+    if (c.value("inputBits").toList() == bits) {
+        if (isFloatBase && c.value("floatText").toString() != floatTxt) {
+            c["floatText"] = floatTxt;
+            ctx.components[idx] = c;
+            emit changed();
+        }
+        return "";
+    }
+    if (isFloatBase) c["floatText"] = floatTxt;
+    else c.remove("floatText");
     // 写入新位列表
     c["inputBits"] = bits;
 
