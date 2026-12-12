@@ -18,6 +18,27 @@
 #include "audio/BuzzerAudio.h"
 #include "VideoImageProvider.h"
 // 引入 Circuit 类完整定义：qmlRegisterType 注册它到 QML 需要完整类型
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+
+#ifdef Q_OS_ANDROID
+#include <jni.h>
+
+// 禁用 Qt Android Accessibility
+extern "C" {
+
+JNIEXPORT bool JNICALL
+Java_org_qtproject_qt_android_QtNativeAccessibility_accessibilitySupported(
+    JNIEnv *,
+    jobject)
+{
+    return false;
+}
+
+}
+
+#endif
+
 
 int main(int argc, char *argv[])
 {
@@ -29,7 +50,7 @@ int main(int argc, char *argv[])
     //   设备上可能导致崩溃（SIGABRT）。LogicSim 是画布编辑工具，不依赖
     //   TalkBack 等辅助功能，禁用无障碍对绝大多数用户无影响。
     //   必须在 QGuiApplication 创建之前设置，Qt 初始化时读取。
-    qputenv("QT_ANDROID_DISABLE_ACCESSIBILITY", "1");
+    //qputenv("QT_ANDROID_DISABLE_ACCESSIBILITY", "1");
 
     // Android 平台条件编译：仅 Android 下执行以下设置
     qputenv("QSG_RHI_BACKEND", "opengl");
