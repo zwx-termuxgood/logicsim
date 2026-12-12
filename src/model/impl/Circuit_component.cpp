@@ -14,6 +14,8 @@
 #include "move/MoveGesture.h"
 // 引入移动结果结构：移动操作可能返回/使用该结构描述位移结果
 #include "move/MoveResult.h"
+// 引入拖动跟随选路：单端随动按 Logisim 的"截断跟随链 + 最优起点"重排连线
+#include "move/WireFollow.h"
 // 引入 QVariantMap：每个元件/连线都以 map 表示，用字符串 key 存取字段
 #include <QVariantMap>
 // 引入 QSet：用于去重、记录本次移动的元件和连线 ID
@@ -21,8 +23,13 @@
 #include <QString>
 #include <QtGlobal>
 #include <QList>
+#include <QHash>
+#include <QVector>
 #include <algorithm>
+#include <cstdlib>
+#include <functional>
 #include <utility>
+#include <vector>
 
 // 定义"添加元件"接口：类型、位置、位宽、输入数、子电路 id（仅 sub 类型用）
 QString Circuit::addComponent(const QString& type, double x, double y,
@@ -257,8 +264,15 @@ void Circuit::removeComponents(const QStringList& ids) {
 }
 
 // 移动前的真实端口决定随动范围，不沿整个电气网络传播位移。
+//
+// 单端随动按 Logisim move 包的语义实现（几何部分见 move/WireFollow.h）：
+//   从旧引脚沿连线走到第一个接点为止是"跟随链"，在链上按 Logisim 代价挑最优起点，
+//   起点到旧引脚一侧的旧线被删除/截短，再接一段新的正交路径到新引脚；
+//   所以元件朝线来的方向拖时，多出来的正交线会缩短甚至消失。
+// 整线被选中、或两端都在被拖端口上时整体平移；端口原本接在别的线中间时只补一条接续支线。
 void Circuit::updateWiresForMovedComponent(Context& ctx, const QSet<QString>& movedIds,
                                            double dx, double dy) {
+    using WireFollow::Pt;
     const int sx = Grid::snap(dx), sy = Grid::snap(dy);
     QList<QVariantMap> oldPorts;
     for (const auto& cv : ctx.components) {
@@ -283,41 +297,46 @@ void Circuit::updateWiresForMovedComponent(Context& ctx, const QSet<QString>& mo
     auto translated = [&](const QVariantMap& p) {
         return Grid::point(Grid::xi(p) + sx, Grid::yi(p) + sy);
     };
-    // 单端移动时先按原首段方向接到原相邻点，远端及后续折点不动。
-    auto moveEnd = [&](QVariantList path, bool front) {
-        if (!front) std::reverse(path.begin(), path.end());
-        const auto a = path[0].toMap(), b = path[1].toMap();
-        const auto n = translated(a);
-        const bool vertical = Grid::xi(a) == Grid::xi(b);
-        const auto corner = vertical ? Grid::point(Grid::xi(n), Grid::yi(b))
-                                     : Grid::point(Grid::xi(b), Grid::yi(n));
-        path[0] = n;
-        if (!same(corner, n) && !same(corner, b)) path.insert(1, corner);
-        // 折回原顶点时去零长段，不调用会补斜段的通用规范化掩盖错误。
-        for (int j = path.size() - 1; j > 0; --j)
-            if (same(path[j].toMap(), path[j - 1].toMap())) path.removeAt(j);
-        if (!front) std::reverse(path.begin(), path.end());
-        return path;
-    };
-    const QVariantList originalWires = ctx.wires;
-    for (int i = 0; i < ctx.wires.size(); ++i) {
-        auto w = ctx.wires[i].toMap();
-        if (w.value("wireType").toString() != "ortho") continue;
-        auto path = w.value("path").toList();
-        if (path.size() < 2) continue;
-        const bool selected = movedIds.contains(w.value("id").toString());
-        const bool front = movedPort(path.first().toMap());
-        const bool back = movedPort(path.last().toMap());
-        if (selected || (front && back)) {
-            // 显式选线与双端随动共用一次平移，混合选择绝不重复变换。
-            for (auto& pv : path) pv = translated(pv.toMap());
-        } else if (front || back) {
-            path = moveEnd(path, front);
-        } else {
-            continue;
+
+    // 场景：被拖元件新位置的包围盒（由端口分布推算，仅用于"别把线绕进元件自己肚子里"）与端口。
+    WireFollow::Scene scene;
+    scene.dx = sx;
+    scene.dy = sy;
+    for (const auto& cv : ctx.components) {
+        const auto c = cv.toMap();
+        const bool moving = movedIds.contains(c.value("id").toString());
+        auto ports = ComponentLogic::outputPorts(c);
+        ports.append(ComponentLogic::inputPorts(c));
+        int maxX = 0, maxY = 0;
+        for (const auto& pv : ports) {
+            const auto p = pv.toMap();
+            maxX = qMax(maxX, qAbs(Grid::xi(p)));
+            maxY = qMax(maxY, qAbs(Grid::yi(p)));
+            const Pt pos{Grid::xi(c) + Grid::xi(p), Grid::yi(c) + Grid::yi(p)};
+            (moving ? scene.movedPorts : scene.fixedPorts).push_back(pos);
         }
+        if (!moving) continue;
+        bool sameX = true, sameY = true;
+        for (const auto& pv : ports) {
+            const auto p = pv.toMap();
+            if (qAbs(Grid::xi(p)) != maxX) sameX = false;
+            if (qAbs(Grid::yi(p)) != maxY) sameY = false;
+        }
+        int hx, hy;
+        if (ports.isEmpty()) { hx = hy = 30; }
+        else if (sameX && (!sameY || maxX >= maxY)) { hx = maxX > 0 ? maxX : 30; hy = qMax(maxY + 12, 30); }
+        else if (sameY) { hy = maxY > 0 ? maxY : 30; hx = qMax(maxX + 12, 30); }
+        else { hx = qMax(maxX, 30); hy = qMax(maxY, 30); }
+        const int cx = Grid::xi(c), cy = Grid::yi(c);
+        scene.bodies.push_back({cx - hx, cy - hy, cx + hx, cy + hy});
+    }
+
+    const QVariantList originalWires = ctx.wires;
+    const int wireCount = int(originalWires.size());
+    std::vector<WireFollow::WireIn> inputs(wireCount);
+    // from/to 表示输出/输入而非 path 首尾，必须按实际端口几何验绑定。
+    auto commitWire = [&](int i, QVariantMap w, const QVariantList& path) {
         w["path"] = path;
-        // from/to 表示输出/输入而非 path 首尾，必须按实际端口几何验绑定。
         for (const QString prefix : {QStringLiteral("from"), QStringLiteral("to")}) {
             const QString key = prefix + "Comp";
             if (!w.contains(key)) continue;
@@ -337,7 +356,37 @@ void Circuit::updateWiresForMovedComponent(Context& ctx, const QSet<QString>& mo
             if (!aligned) { w.remove(key); w.remove(prefix + "Port"); }
         }
         ctx.wires[i] = w;
+    };
+    for (int i = 0; i < wireCount; ++i) {
+        const auto w = originalWires[i].toMap();
+        if (w.value("wireType").toString() != "ortho") continue;
+        const auto path = w.value("path").toList();
+        if (path.size() < 2) continue;
+        auto& in = inputs[i];
+        for (const auto& pv : path) in.path.push_back({Grid::xi(pv.toMap()), Grid::yi(pv.toMap())});
+        const bool front = movedPort(path.first().toMap());
+        const bool back = movedPort(path.last().toMap());
+        if (movedIds.contains(w.value("id").toString()) || (front && back)) {
+            // 显式选线与双端随动共用一次平移，混合选择绝不重复变换。
+            in.translate = true;
+            QVariantList moved = path;
+            for (auto& pv : moved) pv = translated(pv.toMap());
+            commitWire(i, w, moved);
+        } else if (front || back) {
+            in.follow = front ? 1 : 2;
+        }
     }
+    const auto outcomes = WireFollow::followWires(scene, inputs);
+    QList<int> removals;
+    for (int i = 0; i < wireCount; ++i) {
+        const auto& o = outcomes[i];
+        if (o.kind == WireFollow::Outcome::Removed) { removals.append(i); continue; }
+        if (o.kind != WireFollow::Outcome::Replaced) continue;
+        QVariantList path;
+        for (const Pt& p : o.path) path.append(Grid::point(p.x, p.y));
+        commitWire(i, originalWires[i].toMap(), path);
+    }
+
     // 端口原本接在线段内部时保留固定主干，只补一条端口接续支线。
     // 不复制/移动整网，也不把未选中的主干折点拖走。
     for (const auto& p : oldPorts) {
@@ -371,6 +420,8 @@ void Circuit::updateWiresForMovedComponent(Context& ctx, const QSet<QString>& mo
         ctx.wires.append(QVariantMap{{"id", IdAllocator::nextWireId(ctx)},
                                      {"wireType", "ortho"}, {"path", path}});
     }
+    // 缩没的跟随线最后删除（倒序，下标不乱）。
+    for (int k = int(removals.size()) - 1; k >= 0; --k) ctx.wires.removeAt(removals[k]);
 }
 
 // 绝对位置只取整；位移吸附 10px，保留旧元件所在的精确整数行列。
@@ -699,7 +750,7 @@ void Circuit::setComponentProp(const QString& id, const QString& key, const QVar
     // 取出元件 map
     QVariantMap c = ctx.components[idx].toMap();
     // 结构属性按 int 比较：值相同则无需改动
-    if (key == "bitWidth" || key == "inputCount" || key == "rotation" || key == "volWidth") {
+    if (key == "bitWidth" || key == "inputCount" || key == "rotation" || key == "volWidth" || key == "bitCols") {
         if (c.value(key).toInt() == value.toInt()) return;
         // 普通属性按 QVariant 直接比较
     } else {
@@ -767,6 +818,10 @@ void Circuit::setComponentProp(const QString& id, const QString& key, const QVar
     } else if (Stateful::handles(c.value("type").toString()) && Stateful::isStructuralKey(key)) {
         c[key] = value;
         Stateful::normalize(c);
+        structural = true;
+    } else if (key == "bitCols") {
+        // 输入/常量二进制显示每行位数（0 = 单行）：改变外框宽度，引脚位置随之变化
+        c[key] = qMax(0, value.toInt());
         structural = true;
     } else if (key == "volWidth") {
         c[key] = qBound(1, value.toInt(), 32);

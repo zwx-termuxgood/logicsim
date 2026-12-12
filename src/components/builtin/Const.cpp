@@ -10,6 +10,10 @@ namespace {
 class ConstDefinition final : public SourceDefinition {
 public:
     QString typeId() const override { return "const"; }
+    // 外框宽度随显示进制/每行位数变化，输出引脚始终在右边缘。
+    QVariantList outputPorts(const QVariantMap& c) const override {
+        return singlePort(*this, c, true, sourceBoxWidth(c) / 2);
+    }
     Role role() const override { return Role::Constant; }
     // 默认名称为 CONST，输入与输出值表均显式置空；并非按一个输出初始化零值，子电路标识不用。
     void defaults(QVariantMap& c, const QString&) const override {

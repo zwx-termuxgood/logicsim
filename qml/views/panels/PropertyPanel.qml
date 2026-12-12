@@ -801,6 +801,40 @@ Flickable {
             }
 
             Column {
+                // 输入开关/常量的二进制排布：每行位数 / 行数（最高位在左上，最低位固定在右下角）
+                visible: propertyPanel.selComp !== null
+                         && (propertyPanel.selCompType === "input" || propertyPanel.selCompType === "const")
+                         && propertyPanel.displayBase === "bin" && propertyPanel.bitWidth > 1
+                spacing: 4; width: parent.width
+                PropSpin {
+                    label: "每行位数"; from: 1; to: propertyPanel.bitWidth
+                    value: {
+                        var c = propertyPanel.selComp ? (propertyPanel.selComp.bitCols || 0) : 0
+                        return (c < 1 || c > propertyPanel.bitWidth) ? propertyPanel.bitWidth : c
+                    }
+                    readOnly: propertyPanel.viewOnly
+                    onEdited: function(v) {
+                        if (main && propertyPanel.selCompId !== "")
+                            main.circuitRef.setComponentProp(propertyPanel.selCompId, "bitCols", v >= propertyPanel.bitWidth ? 0 : v)
+                    }
+                }
+                PropSpin {
+                    label: "行数"; from: 1; to: propertyPanel.bitWidth
+                    value: {
+                        var c = propertyPanel.selComp ? (propertyPanel.selComp.bitCols || 0) : 0
+                        if (c < 1 || c > propertyPanel.bitWidth) c = propertyPanel.bitWidth
+                        return Math.ceil(propertyPanel.bitWidth / c)
+                    }
+                    readOnly: propertyPanel.viewOnly
+                    onEdited: function(v) {
+                        if (!main || propertyPanel.selCompId === "") return
+                        var cols = Math.ceil(propertyPanel.bitWidth / Math.max(1, v))
+                        main.circuitRef.setComponentProp(propertyPanel.selCompId, "bitCols", cols >= propertyPanel.bitWidth ? 0 : cols)
+                    }
+                }
+            }
+
+            Column {
                 // 非二进制输入值编辑组
                 visible: propertyPanel.selComp !== null
                          && propertyPanel.isInputLike(propertyPanel.selCompType)

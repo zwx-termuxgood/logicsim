@@ -552,18 +552,19 @@ function onPressed(main, cv, mouse) {
 
             // 控制模式：操作输入/时钟
             if (editable && main.mode === "control") {
-                // 输入/常量元件：二进制显示下点具体位翻转
-                if (c4.type === "input" || c4.type === "const") {
+                // 输入元件：二进制显示下点具体位翻转（常量不能在画布上改值，只能在属性/控制面板里改）
+                if (c4.type === "input") {
                     // 取显示进制
                     var base = c4.displayBase || "bin"
                     // 二进制显示才按位翻转
                     if (base === "bin") {
                         // 计算点击位置对应的位索引
-                        var bitIdx = cv.bitIndexAt(c4, wp.x)
+                        var bitIdx = cv.bitIndexAt(c4, wp.x, wp.y)
                         // 取位列表
                         var bits = c4.inputBits || []
-                        // 翻转该位
-                        main.circuitRef.setBitValue(c4.id, bitIdx, !(bits[bitIdx] || false))
+                        // 翻转该位（点在空位上不处理）
+                        if (bitIdx >= 0)
+                            main.circuitRef.setBitValue(c4.id, bitIdx, !(bits[bitIdx] || false))
                     } else {
                         // ★ 非二进制显示下，改为"递增 +1"语义：
                         //   hex/udec/sdec 一次加 1，f32/f64 一次加 1.0，

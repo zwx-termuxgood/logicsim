@@ -294,6 +294,8 @@ void EventEngine::recalcNode(int idx) {
             if (n.outVals[i] != newOuts[i]) { n.outVals[i] = newOuts[i]; changed = true; }
         }
     }
+    // 蜂鸣器没有输出端口：输入一变就标脏，让 Circuit 把输入值写回元件，画布才能画出"响"的外观
+    if (n.type == "buzzer" || n.type == "buzzerp") markDirtyNode(idx);
     // 无变化则不传播
     if (!changed) return;
 

@@ -15,7 +15,8 @@ ComponentDefinition {
     libraryOrder: 1
     inputLike: true
     displayBase: true
-    function size(comp) { return { w: Math.max(60, (comp.bitWidth || 1) * 22 + 8), h: 40 } }
+    function sizeSignature(comp) { return (comp.displayBase || "bin") + "|" + (comp.bitCols || 0) }
+    function size(comp) { var l = Geometry.sourceLayout(comp); return { w: l.w, h: l.h } }
     function paint(ctx, comp, sp, w, h, viewScale, isSel, simplify, circuit) {
         var t = typeId
 
@@ -35,31 +36,21 @@ ComponentDefinition {
         var bits = comp.inputBits || []
         // 二进制：逐位画小方块
         if (base === "bin") {
-            // 逐位绘制
+            // 逐位绘制：按行列布局，最高位左上、最低位右下
+            var layout = Geometry.sourceLayout(comp)
             for (var i = 0; i < bw; ++i) {
-                // 该位方块左上角 x
-                var gx = sp.x + (4 + i * 22) * viewScale
-                // 该位方块左上角 y
-                var gy = sp.y + 4 * viewScale
-                // 该位方块宽
-                var gw = 20 * viewScale
-                // 该位方块高
-                var gh = h - 8 * viewScale
-                // 该位值
+                var cell = Geometry.sourceBitCell(layout, i)
+                var gx = sp.x + cell.x * viewScale
+                var gy = sp.y + cell.y * viewScale
+                var gw = cell.w * viewScale
+                var gh = cell.h * viewScale
                 var v = bits[i] || false
-                // 高电平绿，低电平深色
                 ctx.fillStyle = v ? "#4caf50" : "#1a1a1a"
-                // 方块描边
                 ctx.strokeStyle = "#555555"; ctx.lineWidth = 1
-                // 画圆角方块
                 Geometry.roundRect(ctx, gx, gy, gw, gh, 3 * viewScale); ctx.fill(); ctx.stroke()
-                // 文字颜色
                 ctx.fillStyle = v ? "#ffffff" : "#888888"
-                // 等宽字体
                 ctx.font = Math.max(8, Math.round(12 * viewScale)) + "px monospace"
-                // 居中
                 ctx.textAlign = "center"; ctx.textBaseline = "middle"
-                // 画 0/1
                 ctx.fillText(v ? "1" : "0", gx + gw / 2, gy + gh / 2)
             }
         // 非二进制：整串格式化后居中显示

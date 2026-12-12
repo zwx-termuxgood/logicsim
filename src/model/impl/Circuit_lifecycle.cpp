@@ -539,8 +539,21 @@ void Circuit::rebuildEventEngine() {
         subComps[it.key()] = it.value().components;
         // 把该子电路的元件列表存入快照，key 为 subId
 
-        subWires[it.key()] = it.value().wires;
-        // 把该子电路的连线列表存入快照
+        // ★ 修复（事件引擎下模块输出不正确）：子电路内部同样需要"虚拟连线"。
+        //   T 型接点、导线中途接入、折点上接入的端口等电气连接并不在原始 wires 的
+        //   fromComp/toComp 里，只能由 WireNetworkSolver 按几何推导。
+        //   原先只给根上下文（及被当作根编辑的子电路）补了虚拟线，子电路内部只用原始连线，
+        //   于是内部凡是靠接点连接的线路在事件引擎里是断的：输入两个 1，内部"查看子电路"
+        //   （走迭代引擎，每层都生成虚拟线）显示正确，实例输出引脚却拿不到值。
+        //   这里与迭代引擎 evaluateContext 保持一致：原始连线在前，虚拟线追加在后。
+        {
+            QVariantList wiresWithVirtual = it.value().wires;
+            const QVariantList subVirtual = WireNetworkSolver::generateVirtualWires(
+                it.value().components, it.value().wires);
+            for (const auto& w : subVirtual) wiresWithVirtual.append(w);
+            subWires[it.key()] = wiresWithVirtual;
+        }
+        // 把该子电路"原始连线 + 虚拟连线"存入快照
 
 
     }
@@ -843,6 +856,15 @@ static void updateOneComponent(QVariantMap& c,
     }
     // 普通元件输出写回分支结束
 
+    if (type == "buzzer" || type == "buzzerp") {
+        // 蜂鸣器没有输出端口：把引擎里的输入值写回，画布据此画出"响"的外观（与迭代引擎一致）
+        const QStringList ins = eng->getInputs(localId);
+        if (!ins.isEmpty()) {
+            QVariantList ips;
+            for (const auto& s : ins) ips.append(s);
+            c["inputPortValues"] = ips;
+        }
+    }
     if (type == "output" || type == "led") {
         // 【条件】output（输出探针）与 led（指示灯）还要同步"输入端口值"
 

@@ -55,6 +55,9 @@ public:
     QVariantList inputPorts(const QVariantMap& c) const override;
     QVariantList outputPorts(const QVariantMap& c) const override;
 };
+// 输入开关/常量的外框宽度：二进制按每行位数，其它进制按显示字符数。
+// 必须与 qml/views/canvas/Geometry.js 的 sourceLayout 保持同一公式（端口位置依赖它）。
+double sourceBoxWidth(const QVariantMap& c);
 class SourceDefinition : public Definition {
 public:
     int outputCount(const QVariantMap&) const override { return 1; }

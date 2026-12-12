@@ -45,6 +45,23 @@ QVariantList GateDefinition::inputPorts(const QVariantMap& c) const { return sid
 QVariantList GateDefinition::outputPorts(const QVariantMap& c) const {
     return sidePorts(*this, c, true, 80, 60, qMax(inputCount(c), qMax(1, outputCount(c))));
 }
+double sourceBoxWidth(const QVariantMap& c) {
+    const int bw = qBound(1, c.value("bitWidth").toInt(), 64);
+    QString base = c.value("displayBase").toString();
+    if (base.isEmpty()) base = "bin";
+    if (base == "bin") {
+        int cols = c.value("bitCols").toInt();
+        if (cols < 1 || cols > bw) cols = bw;
+        return qMax(60.0, cols * 22.0 + 8.0);
+    }
+    int digits = bw;
+    if (base == "hex") digits = (bw + 3) / 4;
+    else if (base == "udec") digits = int(bw * 0.30103) + 1;
+    else if (base == "sdec") digits = int((bw - 1) * 0.30103) + 2;
+    else if (base == "f32") digits = 14;
+    else if (base == "f64") digits = 24;
+    return qMax(60.0, digits * 9.0 + 16.0);
+}
 QVariantList SourceDefinition::outputPorts(const QVariantMap& c) const {
     return singlePort(*this, c, true, qMax(60.0, c.value("bitWidth").toInt()*22.0 + 8.0)/2);
 }

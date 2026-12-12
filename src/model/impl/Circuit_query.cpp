@@ -113,6 +113,9 @@ void Circuit::setInputBase(const QString& id, const QString& base) {
     ctx.components[idx] = c;
     // 通知数据变化，QML 重新格式化显示
     emit changed();
+    // 输入/常量的外框宽度随进制变化，引脚位置随之移动
+    if (c.value("type").toString() == "input" || c.value("type").toString() == "const")
+        emit structureChanged();
 }
 
 // 定义"格式化值"纯函数接口：把二进制串按指定进制格式化

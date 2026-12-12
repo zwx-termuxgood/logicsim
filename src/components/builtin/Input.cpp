@@ -11,6 +11,10 @@ namespace {
 class InputDefinition final : public SourceDefinition {
 public:
     QString typeId() const override { return "input"; }
+    // 外框宽度随显示进制/每行位数变化，输出引脚始终在右边缘。
+    QVariantList outputPorts(const QVariantMap& c) const override {
+        return singlePort(*this, c, true, sourceBoxWidth(c) / 2);
+    }
     Role role() const override { return Role::Input; }
 };
 }

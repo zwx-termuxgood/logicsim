@@ -48,42 +48,49 @@ ComponentDefinition {
         var ledColor = comp.color || "#ffd700"
         // 非二进制：整串格式化后居中显示
         if (base !== "bin") {
+            // 任一位为 1：整个底座点亮并带光晕
+            if (lvStr.indexOf("1") >= 0) {
+                ctx.save()
+                ctx.shadowColor = ledColor; ctx.shadowBlur = 18 * viewScale
+                ctx.globalAlpha = 0.85; ctx.fillStyle = ledColor
+                ctx.beginPath(); ctx.arc(sp.x + w / 2, sp.y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2); ctx.fill()
+                ctx.restore()
+            }
             // 格式化 LED 值
             var ldStr = circuit.formatValue(lvStr, base, bw)
-            // 文字用 LED 颜色
-            ctx.fillStyle = ledColor
+            // 文字用 LED 颜色；点亮时底座就是 LED 色，文字改深色保持可读
+            ctx.fillStyle = lvStr.indexOf("1") >= 0 ? "#111111" : ledColor
             // 等宽字体
             ctx.font = Math.max(9, Math.round(13 * viewScale)) + "px monospace"
             // 居中
             ctx.textAlign = "center"; ctx.textBaseline = "middle"
             // 绘制字符串
             ctx.fillText(ldStr, sp.x + w / 2, sp.y + h / 2)
-        // 二进制：逐位画圆点
+        // 二进制：逐位点亮整个单元（亮起时覆盖整个组件并向外溢出一圈光晕）
         } else {
-            // 逐位绘制
             for (var i3 = 0; i3 < bw; ++i3) {
-                // 圆点中心 x
-                var cx3 = sp.x + (14 + i3 * 22) * viewScale
-                // 圆点中心 y
-                var cy3 = sp.y + h / 2
-                // 该位字符，缺失按 '0'
                 var ch3 = (i3 < lvStr.length) ? lvStr.charAt(i3) : '0'
-                // 按位状态选填充色
-                if (ch3 === '1')      ctx.fillStyle = ledColor
-                else if (ch3 === 'Z') ctx.fillStyle = "#ffb74d"
-                else if (ch3 === 'E') ctx.fillStyle = "#e05252"
-                else                  ctx.fillStyle = "#2a2a2a"
-                // 开始路径
-                ctx.beginPath(); ctx.arc(cx3, cy3, 8 * viewScale, 0, Math.PI * 2); ctx.fill()
-                // 按位状态选描边色
-                ctx.strokeStyle = (ch3 === '1') ? ledColor
-                                : (ch3 === 'E') ? "#e05252"
-                                : (ch3 === 'Z') ? "#ffb74d"
-                                : "#444444"
-                // 描边线宽
+                var lit = ch3 === '1'
+                var col3 = lit ? ledColor : (ch3 === 'Z') ? "#ffb74d" : (ch3 === 'E') ? "#e05252" : "#2a2a2a"
+                ctx.save()
+                if (lit) { ctx.shadowColor = ledColor; ctx.shadowBlur = 18 * viewScale }
+                ctx.fillStyle = col3
+                ctx.beginPath()
+                if (bw === 1) {
+                    // 单位 LED：整个圆形底座点亮
+                    ctx.arc(sp.x + w / 2, sp.y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2)
+                } else {
+                    // 多位 LED：该位占据的整格（整个组件高度）点亮
+                    var cx0 = sp.x + (3 + i3 * 22) * viewScale
+                    Geometry.roundRect(ctx, cx0, sp.y + 2 * viewScale, 22 * viewScale, h - 4 * viewScale, 6 * viewScale)
+                }
+                ctx.fill()
+                ctx.restore()
+                ctx.strokeStyle = lit ? "#ffffff" : (ch3 === 'E') ? "#e05252" : (ch3 === 'Z') ? "#ffb74d" : "#444444"
+                ctx.globalAlpha = lit ? 0.35 : 1
                 ctx.lineWidth = 1.5 * viewScale
-                // 描边
                 ctx.stroke()
+                ctx.globalAlpha = 1
             }
         }
     // 指示内容已绘制，返回公共流程继续绘制端口。

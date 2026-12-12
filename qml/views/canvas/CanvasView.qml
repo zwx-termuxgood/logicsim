@@ -109,7 +109,14 @@ Item {
         return { x: c.x + p.x, y: c.y + p.y }
     }
     // 定义"由世界 x 求输入元件位索引"函数：点击定位到具体位
-    function bitIndexAt(comp, worldX) {
+    function bitIndexAt(comp, worldX, worldY) {
+        // 输入/常量：按行列布局命中（最低位在右下角）；空位返回 -1
+        if (comp.type === "input" || comp.type === "const") {
+            var sz = compSize(comp)
+            var hit = Geometry.sourceBitAt(comp, worldX - (comp.x - sz.w / 2),
+                                           worldY === undefined ? comp.y : worldY - (comp.y - sz.h / 2))
+            return hit
+        }
         // 元件尺寸
         var size = compSize(comp)
         // 位方块起始左边界

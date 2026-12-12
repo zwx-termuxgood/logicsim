@@ -57,3 +57,47 @@ function roundRect(ctx, x, y, w, h, r) {
     ctx.closePath()
 }
 
+
+// ============================================================
+// 输入开关/常量的外框布局（C++ 端 Components::sourceBoxWidth 必须保持同一公式，端口位置依赖它）
+//  - 二进制：每位一格 22×22；bitCols = 每行位数（缺省/0 = 单行），多行时高度随行数增长；
+//            最高位在左上，最低位固定在右下角。
+//  - 其它进制：宽度按该进制显示的字符数缩放（16 进制比 2 进制短得多）。
+// ============================================================
+function sourceDigits(base, bw) {
+    if (base === "hex") return Math.ceil(bw / 4)
+    if (base === "udec") return Math.floor(bw * 0.30103) + 1
+    if (base === "sdec") return Math.floor((bw - 1) * 0.30103) + 2
+    if (base === "f32") return 14
+    if (base === "f64") return 24
+    return bw
+}
+function sourceLayout(comp) {
+    var bw = Math.max(1, Math.min(64, comp.bitWidth || 1))
+    var base = comp.displayBase || "bin"
+    if (base !== "bin")
+        return { w: Math.max(60, sourceDigits(base, bw) * 9 + 16), h: 40, cols: bw, rows: 1, bin: false, bw: bw }
+    var cols = comp.bitCols || 0
+    if (cols < 1 || cols > bw) cols = bw
+    var rows = Math.ceil(bw / cols)
+    return { w: Math.max(60, cols * 22 + 8), h: rows === 1 ? 40 : rows * 22 + 8, cols: cols, rows: rows, bin: true, bw: bw }
+}
+// 第 i 位（0 = 最高位）相对外框左上角的格子位置（世界单位）；整体右下对齐，保证最低位在右下角。
+function sourceBitCell(layout, i) {
+    var p = i + (layout.rows * layout.cols - layout.bw)
+    var row = Math.floor(p / layout.cols), col = p % layout.cols
+    if (layout.rows === 1) return { x: 4 + col * 22, y: 4, w: 20, h: layout.h - 8 }
+    return { x: 4 + col * 22, y: 4 + row * 22, w: 20, h: 20 }
+}
+// 世界坐标命中的位索引；点在空位上返回 -1
+function sourceBitAt(comp, dx, dy) {
+    var l = sourceLayout(comp)
+    var col = Math.floor((dx - 4) / 22)
+    var row = l.rows === 1 ? 0 : Math.floor((dy - 4) / 22)
+    if (col < 0) col = 0
+    if (col >= l.cols) col = l.cols - 1
+    if (row < 0) row = 0
+    if (row >= l.rows) row = l.rows - 1
+    var i = row * l.cols + col - (l.rows * l.cols - l.bw)
+    return i < 0 ? -1 : i
+}
